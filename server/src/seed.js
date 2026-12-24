@@ -5,7 +5,7 @@ const seedProducts = require('../data/seed-products.json');
 
 async function seed({ force = false } = {}) {
   const products = db.col('products');
-  if (force || (await products.all()).length === 0) {
+  if (force || (db.mode === 'local-file' && (await products.all()).length === 0)) {   // sample watches are for testing only: a real (Firebase) store starts empty
     for (const p of seedProducts) await products.add({ ...p, createdAt: new Date().toISOString() }, p.id);
     console.log(`Seeded ${seedProducts.length} products`);
   }

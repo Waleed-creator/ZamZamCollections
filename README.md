@@ -14,7 +14,7 @@ npm start
 ```
 Store: http://localhost:3000 · Admin: http://localhost:3000/admin/
 
-First start creates the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), 60 sample watches and a sample coupon `WELCOME10`.
+First start creates the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), a sample coupon `WELCOME10` and, in LOCAL mode only, 60 sample watches. A Firebase store starts without products.
 Without Firebase credentials it runs in LOCAL mode (`server/data/db.json`) for testing.
 `npm test` (in `server`) checks orders, stock, coupons and sign-in on a temporary local database. It never touches Firebase and never sends e-mail.
 
@@ -70,7 +70,7 @@ Photos are saved inside Firestore (max 700 KB each; the admin shrinks them autom
 
 ## Going live checklist
 1. `NODE_ENV=production`, strong `JWT_SECRET` and `ADMIN_PASSWORD`, `SITE_URL=https://yourdomain.com`.
-2. Delete the sample coupon `WELCOME10` and the 60 sample watches (or edit them) in the admin.
+2. Delete the sample coupon `WELCOME10` (or edit it) in the admin.
 3. In Admin → Settings set JazzCash/Easypaisa/bank accounts.
 4. Place a real test order and check all emails (order@ / info@) arrive.
 5. Google Search Console → add the site → submit `https://yourdomain.com/sitemap.xml`.
