@@ -136,8 +136,8 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="/assets/css/fonts.css" />
-    <link rel="stylesheet" href="assets/css/style.css" />
-    <link rel="stylesheet" href="assets/css/dark-mode.css" />
+    <link rel="stylesheet" href="assets/css/style.css?v=2" />
+    <link rel="stylesheet" href="assets/css/dark-mode.css?v=2" />
     <link rel="stylesheet" href="/theme.css" />
     <link
       rel="stylesheet"
@@ -166,37 +166,28 @@
           <button class="menu-toggle nav-button" aria-label="Open menu">
             ☰
           </button>
-          <h1 class="logo-h1"><a href="/" class="logo" aria-label="ZamZam Collections — home"><span class="logo-mark"></span></a></h1>
+          <h1 class="logo-h1"><a href="/" class="logo" aria-label="ZamZam Collections — home"><span class="logo-mark"></span><span class="logo-text"><b>ZamZam Collections</b><small>Leather Goods &middot; Pakistan</small></span></a></h1>
         </div>
-        <div class="nav-links" id="navLinks">
-          <a href="#mens-collection">Men</a>
-          <a href="#ladies-collection">Ladies</a>
-          <a href="#new-arrivals">New</a>
-          <a href="#best-sellers">Best Sellers</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
+        <button class="nav-button theme-btn dark-mode-toggle" aria-label="Toggle dark mode">
+          <i class="fas fa-moon"></i>
+        </button>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/#about">About Us</a>
+          <div class="nav-cats">
+            <button type="button" aria-expanded="false" aria-controls="catPanel">Categories <i class="fas fa-chevron-down"></i></button>
+            <div class="cat-panel" id="catPanel"><a href="/#catalog">View all products</a></div>
+          </div>
+          <a href="/track">Track Order</a>
+          <a href="/manufacturing">Manufacturing</a>
+          <a href="/#contact">Contact</a>
         </div>
         <div class="nav-right">
-          <button class="nav-button">
-            <i class="fas fa-search"></i>
-          </button>
-          <button class="nav-button">
-            <i class="fas fa-heart"></i>
-            <span class="badge">0</span>
-          </button>
-          <button class="nav-button">
+          <button class="nav-button" aria-label="Cart">
             <i class="fas fa-shopping-cart"></i>
             <span class="badge">0</span>
           </button>
-          <button
-            class="nav-button dark-mode-toggle"
-            aria-label="Toggle Dark Mode"
-          >
-            <i class="fas fa-moon"></i>
-          </button>
-          <button class="nav-button">
-            <i class="fas fa-user"></i>
-          </button>
+          <a class="quote-btn" href="/request-quote"><i class="far fa-file-alt"></i>Request Quote</a>
         </div>
       </nav>
     </header>
@@ -486,7 +477,7 @@
               <div class="ct-ai on"><button type="button" class="ct-aq" aria-expanded="true"><span class="ct-n">01</span><span class="ct-qq">How can I pay for my order?</span><span class="ct-pm"></span></button><div class="ct-aa"><p>You can pay with Cash on Delivery, JazzCash, Easypaisa or bank transfer. With Cash on Delivery you pay only when the parcel reaches you.</p></div></div>
               <div class="ct-ai"><button type="button" class="ct-aq" aria-expanded="false"><span class="ct-n">02</span><span class="ct-qq">Do you deliver all over Pakistan?</span><span class="ct-pm"></span></button><div class="ct-aa"><p>Yes. We deliver to cities across Pakistan.</p></div></div>
               <div class="ct-ai"><button type="button" class="ct-aq" aria-expanded="false"><span class="ct-n">03</span><span class="ct-qq">Is delivery free?</span><span class="ct-pm"></span></button><div class="ct-aa"><p>Delivery is free on orders over Rs. 5,000. For smaller orders the delivery charge is shown at checkout before you pay.</p></div></div>
-              <div class="ct-ai"><button type="button" class="ct-aq" aria-expanded="false"><span class="ct-n">04</span><span class="ct-qq">How do I track my order?</span><span class="ct-pm"></span></button><div class="ct-aa"><p>Open Track Order, enter your order number and mobile number, and you will see where your parcel is.</p></div></div>
+              <div class="ct-ai"><button type="button" class="ct-aq" aria-expanded="false"><span class="ct-n">04</span><span class="ct-qq">How do I track my order?</span><span class="ct-pm"></span></button><div class="ct-aa"><p>Open Track Order, enter your order number and mobile number or email, and you will see where your parcel is.</p></div></div>
               <div class="ct-ai"><button type="button" class="ct-aq" aria-expanded="false"><span class="ct-n">05</span><span class="ct-qq">Can I choose the colour of a watch?</span><span class="ct-pm"></span></button><div class="ct-aa"><p>Yes. Open the watch page and tap a colour. The price and stock are shown for each colour.</p></div></div>
             </div>
           </div>
@@ -495,6 +486,7 @@
     </main>
 
     <script src="assets/js/footer.js"></script>
+    <script src="assets/js/header.js"></script>
     <script src="assets/js/api.js"></script>
     <script src="assets/js/hero.js" defer></script>
     <script src="assets/js/about.js" defer></script>

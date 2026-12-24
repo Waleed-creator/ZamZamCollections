@@ -1,7 +1,7 @@
 // Short links: /eid-sale -> /product/5  (managed in Admin -> Short links)
 const db = require('./db');
 const col = db.col('redirects');
-const RESERVED = ['api', 'admin', 'assets', 'img', 'uploads', 'media', 'product', 'checkout', 'orders', 'wishlist', 'policies', 'track', 'reset-password', 'qr.svg', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'theme.css', 'index.html'];
+const RESERVED = ['api', 'admin', 'assets', 'img', 'uploads', 'media', 'product', 'checkout', 'orders', 'wishlist', 'policies', 'track', 'manufacturing', 'request-quote', 'reset-password', 'qr.svg', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'theme.css', 'index.html'];
 let cache = null, at = 0; const pending = new Map();
 
 const normalise = (p) => { p = String(p || '').trim().toLowerCase(); if (!p.startsWith('/')) p = '/' + p; return p.replace(/\/+$/, '') || '/'; };

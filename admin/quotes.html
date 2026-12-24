@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Quotes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('quotes', 'Quotes', 'Price requests from customers outside Pakistan and bulk buyers', '<button class="btn btn-ghost" id="txt"><i class="fas fa-pen"></i> Page texts</button>');
+const E = Admin.esc; let quotes = [];
+const ST = { new: ['New', 'pending'], quoted: ['Price sent', 'processing'], ordered: ['Ordered', 'delivered'], closed: ['Closed', 'cancelled'] };      // [name, pill colour]
+const waLink = (x) => 'https://wa.me/' + x.customer.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent('Hello ' + x.customer.name + ',\n\nThank you for your quote request ' + x.number + ' at ZamZam Collections.\n\n' + x.items.map((i) => i.name + ' x ' + i.qty + (i.details ? ' (' + i.details + ')' : '')).join('\n') + '\n\n');
+page.innerHTML = `<div class="toolbar"><div class="search"><i class="fas fa-search"></i><input id="q" placeholder="Search request no., name, country, phone or email"></div>
+<select class="compact" id="st"><option value="">All requests</option>${Object.entries(ST).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Request</th><th>Customer</th><th>Products</th><th>Date</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="modal" id="md"><div class="modal-box" id="mb"></div></div>
+<div class="modal" id="tm"><form class="modal-box" id="tf"><h2>Page texts<button type="button" onclick="tm.classList.remove('open')">&times;</button></h2>
+ <p class="hint" style="margin:-.6rem 0 1rem">The words on the Request Quote page. Leave a box empty to use the original text.</p>
+ <div class="field"><label>Title</label><input id="t_title" maxlength="80"></div>
+ <div class="field"><label>Text under the title</label><textarea id="t_intro" rows="3" maxlength="300"></textarea></div>
+ <div class="field"><label>Message after the request is sent</label><textarea id="t_note" rows="2" maxlength="200"></textarea></div>
+ <div class="actions-end"><button type="button" class="btn btn-ghost" onclick="tm.classList.remove('open')">Cancel</button><button class="btn btn-primary">Save texts</button></div></form></div>`;
+const draw = () => {
+  const text = q.value.toLowerCase();
+  const list = quotes.filter((x) => (!st.value || x.status === st.value) && [x.number, x.orderNumber, ...Object.values(x.customer)].join(' ').toLowerCase().includes(text));
+  tb.innerHTML = list.length ? list.map((x) => `<tr style="cursor:pointer" data-id="${E(x.id)}"><td><b>${E(x.number)}</b></td><td>${E(x.customer.name)}<br><small style="color:var(--muted)">${E([x.customer.city, x.customer.country].filter(Boolean).join(', '))}</small></td>
+    <td>${E(x.items[0].name)} × ${x.items[0].qty}${x.items.length > 1 ? `<br><small style="color:var(--muted)">and ${x.items.length - 1} more</small>` : ''}</td><td>${Admin.date(x.createdAt)}</td><td><span class="pill ${ST[x.status][1]}">${ST[x.status][0]}</span></td></tr>`).join('')
+    : `<tr><td colspan="5" class="empty">${quotes.length ? 'No request matches' : 'No quote requests yet'}</td></tr>`;
+};
+const load = async () => { quotes = (await Admin.api('/quotes')).quotes; draw(); };
+q.oninput = draw; st.onchange = draw;
+tb.onclick = (e) => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const x = quotes.find((y) => y.id === tr.dataset.id), c = x.customer;
+  mb.innerHTML = `<h2>${E(x.number)}<button onclick="md.classList.remove('open')">&times;</button></h2>
+   <dl class="kv"><dt>Customer</dt><dd><b>${E(c.name)}</b>${c.company ? ' · ' + E(c.company) : ''}</dd><dt>Country</dt><dd>${E([c.city, c.country].filter(Boolean).join(', '))}</dd>
+   <dt>Phone</dt><dd>${c.phone ? `<a href="tel:${E(c.phone)}">${E(c.phone)}</a> · <a href="${E(waLink(x))}" target="_blank" rel="noopener">WhatsApp</a>` : '-'}</dd>
+   <dt>Email</dt><dd>${c.email ? `<a href="mailto:${E(c.email)}?subject=${encodeURIComponent('Your quote request ' + x.number)}">${E(c.email)}</a>` : '-'}</dd></dl>
+   ${x.items.map((i) => `<div class="list-row"><span>${E(i.name)}${i.details ? `<br><small style="color:var(--muted)">${E(i.details)}</small>` : ''}</span><b>× ${i.qty}</b></div>`).join('')}
+   ${x.message ? `<div class="box-sub"><b>Message</b><p style="margin-top:.4rem;white-space:pre-wrap;overflow-wrap:anywhere">${E(x.message)}</p></div>` : ''}
+   <div class="field" style="margin-top:1rem"><label>Your note <small class="hint">private, e.g. the price you offered</small></label><textarea id="nt" rows="3" maxlength="2000">${E(x.note)}</textarea></div>
+   <div class="field"><label>Status</label><select id="ns">${Object.entries(ST).filter(([k]) => (k === 'ordered') === !!x.orderNumber || k === x.status).map(([k, [n]]) => `<option value="${k}" ${k === x.status ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+   <div class="box-sub">${x.orderNumber ? `<b>Export order ${E(x.orderNumber)}</b><p style="margin-top:.4rem"><a class="btn btn-ghost btn-sm" href="/admin/orders?q=${encodeURIComponent(x.orderNumber)}">Open the order</a></p>`
+    : '<b>Customer accepted the price?</b><p class="hint" style="margin:.3rem 0 .7rem">This makes an export order from the request. The customer gets an order number and can follow the shipment on Track Order.</p><button type="button" class="btn btn-ghost btn-sm" id="mk"><i class="fas fa-shipping-fast"></i> Make export order</button>'}</div>
+   <div class="actions-end"><button class="btn btn-danger" id="dl"><i class="fas fa-trash"></i> Delete</button><button class="btn btn-primary" id="sv">Save changes</button></div>`;
+  md.classList.add('open');
+  const run = async (fn) => { try { await fn(); } catch (err) { Admin.toast(err.message, true); } };
+  const save = () => Admin.api('/quotes/' + x.id, { method: 'PUT', body: { status: ns.value, note: nt.value } });
+  sv.onclick = () => run(async () => { await save(); md.classList.remove('open'); Admin.toast('Saved'); load(); });
+  dl.onclick = () => run(async () => { if (!confirm('Delete request ' + x.number + '?')) return; await Admin.api('/quotes/' + x.id, { method: 'DELETE' }); md.classList.remove('open'); Admin.toast('Deleted'); load(); });
+  const mk = document.getElementById('mk');
+  if (mk) mk.onclick = () => run(async () => {
+    if (!confirm('Make an export order from ' + x.number + '?')) return;
+    mk.disabled = true;
+    try { await save(); const { order } = await Admin.api('/quotes/' + x.id + '/order', { method: 'POST', body: {} }); location.href = '/admin/orders?q=' + encodeURIComponent(order.number); } catch (err) { mk.disabled = false; throw err; }
+  });
+};
+md.onclick = (e) => { if (e.target === md) md.classList.remove('open'); };
+txt.onclick = async () => { try { const { quote } = (await Admin.api('/settings')).settings; t_title.value = quote.title; t_intro.value = quote.intro; t_note.value = quote.note; tm.classList.add('open'); } catch (x) { Admin.toast(x.message, true); } };
+tf.onsubmit = async (e) => {
+  e.preventDefault();
+  try { await Admin.api('/settings', { method: 'PUT', body: { quote: { title: t_title.value, intro: t_intro.value, note: t_note.value } } }); tm.classList.remove('open'); Admin.toast('Saved. Live on the store now'); } catch (x) { Admin.toast(x.message, true); }
+};
+load().catch((x) => Admin.toast(x.message, true));
+
+})();
+</script></body></html>

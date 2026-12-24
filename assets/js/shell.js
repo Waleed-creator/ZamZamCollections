@@ -1,4 +1,4 @@
-/* Shared header, footer and cart/wishlist helpers for the Checkout, Orders and Wishlist pages */
+/* Shared header, footer and cart/wishlist helpers for every page except Home and Product */
 (function () {
   const read = (k) => {
     try {
@@ -14,11 +14,9 @@
     wishlist: () => read("wishlist"),
     saveWishlist: (a) => localStorage.setItem("wishlist", JSON.stringify(a)),
     refreshCounts() {
-      const c = document.getElementById("cartCount"),
-        w = document.getElementById("wlCount");
+      const c = document.getElementById("cartCount");
       if (c)
         c.textContent = S.cart().reduce((n, i) => n + (i.quantity || 0), 0);
-      if (w) w.textContent = S.wishlist().length;
     },
     toast(msg) {
       const t = document.getElementById("toastPP");

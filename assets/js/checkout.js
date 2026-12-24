@@ -44,6 +44,7 @@
   function draw() {
     root.innerHTML = `<h1 class="pg-title">Checkout</h1><div class="co-grid">
       <form id="ckForm" class="co-card" novalidate>
+        <p class="rq-link" style="margin-top:0">We deliver online orders inside Pakistan. Ordering from another country? <a href="/request-quote?${fromCart ? 'cart=1' : 'product=' + encodeURIComponent(buyId)}">Request a quote</a></p>
         <h4>Delivery details</h4>
         <div class="ck-row"><div class="ck-f"><label for="ck-name">Full name</label><input id="ck-name" autocomplete="name" required value="${E(user.name || '')}"></div>
           <div class="ck-f"><label for="ck-phone">Mobile number</label><input id="ck-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" required value="${E(user.phone || '')}"></div></div>

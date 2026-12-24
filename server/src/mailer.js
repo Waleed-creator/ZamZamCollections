@@ -31,6 +31,7 @@ const bannerUrl = () => (!bannerSaved ? `${site()}/img/brand/email-banner.jpg` :
 async function refreshBanner() { try { const st = await require('./settings').getSettings(); bannerSaved = (st.site && st.site.emailBanner) || ''; } catch { /* keep the last / built-in banner */ } }
 
 async function send(ch, to, subject, html) {
+  if (!to) return;                                           // export orders can have a phone number only
   const t = getTransport(ch);
   if (!t) { console.log(`[mail skipped: SMTP not configured] (${ch}) "${subject}" -> ${to}`); return; }
   await refreshBanner();
@@ -50,10 +51,10 @@ ${header()}
 <div style="padding:24px;color:#222"><h2 style="margin-top:0">${title}</h2>${body}</div>
 <div style="background:#faf8f5;color:#777;font-size:12px;padding:14px 24px;border-top:1px solid #eee">${footer}${esc(brand())}${site() ? ` · <a href="${esc(site())}" style="color:#8f6f3e">${esc(site().replace(/^https?:\/\//, ''))}</a>` : ''}</div></div>`;
 const lines = (o) => o.items.map((i) => `<tr><td style="padding:6px 0">${esc(i.name)}${i.color ? ` <span style="color:#777">(${esc(i.color)})</span>` : ''} × ${i.qty}${i.gift ? `<br><span style="color:#2e7d5b;font-size:12px">🎁 Free: ${esc(i.gift)}</span>` : ''}</td><td style="text-align:right;vertical-align:top">${rs(i.price * i.qty)}</td></tr>`).join('');
-const table = (o) => `<table style="width:100%;border-collapse:collapse;font-size:14px">${lines(o)}
+const table = (o) => (o.manual ? `<p>${o.items.map((i) => `${esc(i.name)} × ${i.qty}`).join('<br>')}</p>` : `<table style="width:100%;border-collapse:collapse;font-size:14px">${lines(o)}
 ${o.discount ? `<tr><td>Discount (${esc(o.couponCode)})</td><td style="text-align:right">- ${rs(o.discount)}</td></tr>` : ''}
 <tr><td>Delivery</td><td style="text-align:right">${o.shipping ? rs(o.shipping) : 'Free'}</td></tr>
-<tr><td style="border-top:1px solid #ddd;padding-top:8px"><b>Total</b></td><td style="text-align:right;border-top:1px solid #ddd;padding-top:8px"><b>${rs(o.total)}</b></td></tr></table>`;
+<tr><td style="border-top:1px solid #ddd;padding-top:8px"><b>Total</b></td><td style="text-align:right;border-top:1px solid #ddd;padding-top:8px"><b>${rs(o.total)}</b></td></tr></table>`);
 const PAY = { cod: 'Cash on Delivery', jazzcash: 'JazzCash', easypaisa: 'Easypaisa', bank: 'Bank Transfer' };
 const trackingHtml = (o) => (o.tracking && o.tracking.number
   ? `<div style="background:#f3efe9;border-radius:8px;padding:12px 14px;margin:14px 0;font-size:14px"><b>Tracking</b><br>Courier: ${esc(o.tracking.courier || '—')}<br>Tracking number: <b>${esc(o.tracking.number)}</b>${o.tracking.url ? `<br><a href="${esc(o.tracking.url)}" style="color:#8f6f3e">Track your parcel</a>` : ''}</div>` : '');
@@ -73,6 +74,14 @@ exports.orderStatus = (o, what) => send('order', o.customer.email, `Order ${o.nu
   wrap(esc(what), `<p>Hi ${esc(o.customer.name)}, your order <b>${esc(o.number)}</b> is now: <b>${esc(what)}</b>.</p>${trackingHtml(o)}${table(o)}${trackLink(o)}`));
 exports.trackingAdded = (o) => send('order', o.customer.email, `Tracking details for order ${o.number}`,
   wrap('Your parcel is on its way', `<p>Hi ${esc(o.customer.name)}, here are the tracking details for order <b>${esc(o.number)}</b>.</p>${trackingHtml(o)}${trackLink(o)}`));
+exports.quoteReceived = (q) => {
+  const list = `<p>${q.items.map((i) => `${esc(i.name)} × ${i.qty}${i.details ? ` (${esc(i.details)})` : ''}`).join('<br>')}</p>${q.message ? `<p style="white-space:pre-wrap">${esc(q.message)}</p>` : ''}`;
+  send('order', q.customer.email, `Quote request ${q.number} received`, wrap('We received your request', `<p>Hi ${esc(q.customer.name)}, thank you. Your quote request number is <b>${esc(q.number)}</b>.</p>${list}`));
+  send('order', env('ADMIN_NOTIFY_EMAIL') || env('ADMIN_EMAIL'), `New quote request ${q.number} from ${q.customer.country}`, wrap('New quote request',
+    `<p><b>${esc(q.customer.name)}</b>${q.customer.company ? ' · ' + esc(q.customer.company) : ''}<br>${esc([q.customer.city, q.customer.country].filter(Boolean).join(', '))}<br>${esc([q.customer.phone, q.customer.email].filter(Boolean).join(' · '))}</p>${list}`));
+};
+exports.shipmentUpdate = (o, u) => send('order', o.customer.email, `Order ${o.number}: ${u.title}`,
+  wrap(esc(u.title), `<p>Hi ${esc(o.customer.name)}, here is the latest news about your order <b>${esc(o.number)}</b>.</p><p><b>${esc(u.title)}</b>${u.place ? '<br>' + esc(u.place) : ''}${u.note ? '<br>' + esc(u.note) : ''}</p>${trackingHtml(o)}${trackLink(o)}`));
 
 exports.loginAlert = (user, info, contact) => send('info', user.email, 'New sign-in to your account',
   wrap('New sign-in', `<p>Hi ${esc(user.name)}, your ${esc(brand())} account was just signed in.</p>

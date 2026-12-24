@@ -26,15 +26,21 @@ const CONTACT_DEFAULTS = {
     { q: 'How can I pay for my order?', a: 'You can pay with Cash on Delivery, JazzCash, Easypaisa or bank transfer. With Cash on Delivery you pay only when the parcel reaches you.' },
     { q: 'Do you deliver all over Pakistan?', a: 'Yes. We deliver to cities across Pakistan.' },
     { q: 'Is delivery free?', a: 'Delivery is free on orders over {free}. For smaller orders the delivery charge is shown at checkout before you pay.' },
-    { q: 'How do I track my order?', a: 'Open Track Order, enter your order number and mobile number, and you will see where your parcel is.' },
+    { q: 'How do I track my order?', a: 'Open Track Order, enter your order number and mobile number or email, and you will see where your parcel is.' },
     { q: 'Can I choose the colour of a watch?', a: 'Yes. Open the watch page and tap a colour. The price and stock are shown for each colour.' },
   ],
+};
+const QUOTE_DEFAULTS = {
+  title: 'Request a Quote',
+  intro: 'Buying from outside Pakistan, or in bulk? Tell us what you need and we will send you a price.',
+  note: 'We will check your request and reply on WhatsApp or by email.',
 };
 const defaults = () => ({
   theme: THEME_DEFAULTS,
   about: { img1: '', img2: '', img3: '' },
   hero: { slides: [] },
   contact: CONTACT_DEFAULTS,
+  quote: QUOTE_DEFAULTS,
   aboutText: CT.ABOUT_TEXT_DEFAULTS,
   policies: null,                        // null = the built-in Policies page until it is edited in Admin
   site: CT.SITE_DEFAULTS,
@@ -50,7 +56,7 @@ const defaults = () => ({
   },
 });
 const merge = (d, s) => { const o = {}; for (const k of Object.keys(d)) o[k] = typeof d[k] === 'object' ? { ...d[k], ...(s?.[k] || {}) } : d[k]; return o; };
-const mergeAll = (saved) => ({ aboutText: { ...CT.ABOUT_TEXT_DEFAULTS, ...(saved?.aboutText || {}) }, policies: saved?.policies && Array.isArray(saved.policies.sections) ? saved.policies : null, site: { ...CT.SITE_DEFAULTS, ...(saved?.site || {}) }, contact: { ...CONTACT_DEFAULTS, ...(saved?.contact || {}) }, hero: { slides: Array.isArray(saved?.hero?.slides) ? saved.hero.slides : [] }, about: { ...defaults().about, ...(saved?.about || {}) }, theme: { light: { ...THEME_DEFAULTS.light, ...(saved?.theme?.light || {}) }, dark: { ...THEME_DEFAULTS.dark, ...(saved?.theme?.dark || {}) } }, store: { ...defaults().store, ...(saved?.store || {}) }, payments: Object.fromEntries(Object.entries(defaults().payments).map(([k, v]) => [k, { ...v, ...(saved?.payments?.[k] || {}) }])) });
+const mergeAll = (saved) => ({ aboutText: { ...CT.ABOUT_TEXT_DEFAULTS, ...(saved?.aboutText || {}) }, policies: saved?.policies && Array.isArray(saved.policies.sections) ? saved.policies : null, site: { ...CT.SITE_DEFAULTS, ...(saved?.site || {}) }, contact: { ...CONTACT_DEFAULTS, ...(saved?.contact || {}) }, quote: { ...QUOTE_DEFAULTS, ...(saved?.quote || {}) }, hero: { slides: Array.isArray(saved?.hero?.slides) ? saved.hero.slides : [] }, about: { ...defaults().about, ...(saved?.about || {}) }, theme: { light: { ...THEME_DEFAULTS.light, ...(saved?.theme?.light || {}) }, dark: { ...THEME_DEFAULTS.dark, ...(saved?.theme?.dark || {}) } }, store: { ...defaults().store, ...(saved?.store || {}) }, payments: Object.fromEntries(Object.entries(defaults().payments).map(([k, v]) => [k, { ...v, ...(saved?.payments?.[k] || {}) }])) });
 
 let cache = null, at = 0;
 async function getSettings() {
@@ -93,6 +99,7 @@ async function saveSettings(b) {
     policies: !b.policies ? cur.policies : CT.cleanPolicies(b.policies),
     site: !b.site ? cur.site : { ...CT.SITE_DEFAULTS, ...CT.cleanSite(b.site) },
     contact: !b.contact ? cur.contact : { ...CONTACT_DEFAULTS, ...contactClean(b.contact) },
+    quote: !b.quote ? cur.quote : { title: s(b.quote.title, 80) || QUOTE_DEFAULTS.title, intro: s(b.quote.intro, 300) || QUOTE_DEFAULTS.intro, note: s(b.quote.note, 200) || QUOTE_DEFAULTS.note },
     hero: !b.hero ? cur.hero : { slides: heroSlides(b.hero.slides) },
     about: !b.about ? cur.about : { img1: img(ab.img1, cur.about.img1), img2: img(ab.img2, cur.about.img2), img3: img(ab.img3, cur.about.img3) },
     theme: b.theme ? { light: th('light'), dark: th('dark') } : cur.theme,
@@ -137,7 +144,7 @@ function methods(st) {
 async function paymentMethods() { return methods(await getSettings()); }
 async function publicConfig() {
   const st = await getSettings();
-  const c = { ...st.store, about: st.about, aboutText: st.aboutText, site: st.site, contact: st.contact, currency: 'PKR', payments: methods(st) };
+  const c = { ...st.store, about: st.about, aboutText: st.aboutText, site: st.site, contact: st.contact, quote: st.quote, currency: 'PKR', payments: methods(st) };
   return st.store.freeShippingOver > 0 ? c : CT.dropFree(c);
 }
 module.exports = { THEME_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig };

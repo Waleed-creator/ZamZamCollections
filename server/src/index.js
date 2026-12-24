@@ -26,6 +26,7 @@ app.use(express.json({ limit: '400kb' }));
 
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts, try again later' } }));
 app.use('/api/contact', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, message: { error: 'Too many messages, try again later' } }));
+app.post('/api/quotes', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, message: { error: 'Too many requests, please try again later or message us on WhatsApp' } }));
 app.use('/api/subscribe', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, message: { error: 'Too many attempts, try again later' } }));
 app.use('/api/track', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { error: 'Too many attempts, try again later' } }));
 app.post('/api/orders', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: { error: 'Too many orders from this connection. Please try again in a few minutes or contact us on WhatsApp.' } }));
@@ -45,13 +46,14 @@ app.use(async (req, res, next) => {
 app.get('/theme.css', safe(async (_q, res) => { res.type('text/css').set('Cache-Control', 'no-cache').send(await themeCss()); }));
 
 // Clean addresses: /checkout instead of /checkout.html, /admin/orders instead of /admin/orders.html
-const ADMIN_PAGES = ['dashboard', 'orders', 'products', 'categories', 'customers', 'coupons', 'reviews', 'messages', 'subscribers', 'appearance', 'contact', 'about', 'policies', 'site', 'links', 'settings'];
+const ADMIN_PAGES = ['dashboard', 'orders', 'quotes', 'products', 'categories', 'customers', 'coupons', 'reviews', 'messages', 'subscribers', 'appearance', 'contact', 'about', 'policies', 'site', 'links', 'settings'];
 app.get(/^\/admin\/([a-z-]+)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/admin/' : '/admin/' + req.params[0]));
 app.get('/admin/:page', (req, res, next) => (ADMIN_PAGES.includes(req.params.page) ? res.sendFile(path.join(ROOT, 'admin', req.params.page + '.html')) : next()));
-app.get(/^\/(index|policies|checkout|orders|wishlist|track|reset-password)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : '/' + req.params[0]));
+app.get(/^\/(index|policies|checkout|orders|wishlist|track|manufacturing|request-quote|reset-password)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : '/' + req.params[0]));
 
 // Serve ONLY the public website folders (never /server, so .env and keys stay private)
-['admin', 'assets', 'img', 'uploads'].forEach((d) => app.use('/' + d, express.static(path.join(ROOT, d), { maxAge: d === 'admin' ? 0 : d === 'assets' ? '10m' : '7d' })));
+// CSS and JS: on your own computer the browser always asks for the newest file, on the live server it keeps them for 10 minutes
+['admin', 'assets', 'img', 'uploads'].forEach((d) => app.use('/' + d, express.static(path.join(ROOT, d), { maxAge: d === 'admin' ? 0 : d === 'assets' ? (process.env.NODE_ENV === 'production' ? '10m' : 0) : '7d' })));
 const siteUrl = () => (env('SITE_URL') || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '');
 const page = (f) => (_req, res) => res.sendFile(path.join(ROOT, f));
 const indexTpl = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -122,6 +124,8 @@ app.get('/checkout', page('checkout.html'));
 app.get('/orders', page('orders.html'));
 app.get('/wishlist', page('wishlist.html'));
 app.get('/track', page('track.html'));
+app.get('/manufacturing', page('manufacturing.html'));
+app.get('/request-quote', page('request-quote.html'));
 app.get('/reset-password', page('reset-password.html'));
 app.get('/favicon.svg', page('favicon.svg'));
 app.get('/favicon.ico', page('img/brand/favicon.ico'));
@@ -154,7 +158,7 @@ const abs = (img) => (/^https?:/.test(img) ? img : `${siteUrl()}/${encodeURI(Str
 app.get('/sitemap.xml', safe(async (_q, res) => {
   const list = (await db.col('products').all()).filter((p) => p.active !== false);
   const u = (loc, pr, ch, last) => `<url><loc>${esc(loc)}</loc>${last ? `<lastmod>${esc(String(last).slice(0, 10))}</lastmod>` : ''}<changefreq>${ch}</changefreq><priority>${pr}</priority></url>`;
-  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
+  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), u(`${siteUrl()}/request-quote`, '0.6', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
 }));
 

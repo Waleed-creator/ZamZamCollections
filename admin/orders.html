@@ -3,21 +3,30 @@
 <body><script src="/admin/assets/js/admin.js"></script><script src="/assets/js/invoice.js"></script><script>
 (async () => {
 
-const page = await Admin.init('orders', 'Orders', 'Track orders, verify payments and update delivery');
+const page = await Admin.init('orders', 'Orders', 'Track orders, verify payments and update delivery', '<button class="btn btn-primary" id="add"><i class="fas fa-plus"></i> New export order</button>');
 const E = Admin.esc, M = Admin.money; let orders = [];
-const PM = { cod: 'Cash on Delivery', jazzcash: 'JazzCash', easypaisa: 'Easypaisa', bank: 'Bank Transfer' };
-// WhatsApp link with a ready order-confirmation message
-const waLink = (o) => 'https://wa.me/92' + o.customer.phone.slice(1) + '?text=' + encodeURIComponent('Hello,\n\nThank you for shopping with ZamZam Collections. We have received your order.\n\nOrder number: ' + o.number + '\nItems:\n' + o.items.map(i => '- ' + i.name + (i.color ? ' (' + i.color + ')' : '') + ' x ' + i.qty).join('\n') + '\nTotal: ' + M(o.total) + ' (' + PM[o.paymentMethod] + ')\n\nPlease reply CONFIRM to confirm this order.\n\nThank you!');
+const PM = { cod: 'Cash on Delivery', jazzcash: 'JazzCash', easypaisa: 'Easypaisa', bank: 'Bank Transfer', quote: 'Export / quote order' };
+const place = (c) => [c.address, c.city, c.country].filter(Boolean).join(', ');
+// WhatsApp link with a ready message: the order confirmation, or for an export order the link to follow it
+const waLink = (o) => 'https://wa.me/' + o.customer.phone.replace(/\D/g, '').replace(/^0/, '92') + '?text=' + encodeURIComponent(o.manual ? 'Hello ' + o.customer.name + ',\n\nYour ZamZam Collections order number is ' + o.number + '.\nFollow it here: ' + location.origin + '/track?order=' + o.number + '\n\nThank you!' : 'Hello,\n\nThank you for shopping with ZamZam Collections. We have received your order.\n\nOrder number: ' + o.number + '\nItems:\n' + o.items.map(i => '- ' + i.name + (i.color ? ' (' + i.color + ')' : '') + ' x ' + i.qty).join('\n') + '\nTotal: ' + M(o.total) + ' (' + PM[o.paymentMethod] + ')\n\nPlease reply CONFIRM to confirm this order.\n\nThank you!');
 const PS = { unpaid: 'Unpaid', verifying: 'Verify payment', awaiting: 'Awaiting wallet approval', paid: 'Paid', failed: 'Failed' };
 page.innerHTML = `<div class="toolbar"><div class="search"><i class="fas fa-search"></i><input id="q" placeholder="Search order no., name, phone or email"></div>
 <select class="compact" id="st"><option value="">All statuses</option>${['pending','processing','shipped','delivered','cancelled'].map(s => `<option>${s}</option>`).join('')}</select>
 <select class="compact" id="ps"><option value="">All payments</option><option value="verifying">Needs verification</option><option value="awaiting">Awaiting wallet approval</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option><option value="failed">Failed</option></select></div>
 <div class="card"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Date</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div><div id="older" style="padding:1rem;text-align:center" hidden><button class="btn btn-ghost" type="button">Load older orders</button></div></div>
-<div class="modal" id="md"><div class="modal-box" id="mb"></div></div>`;
+<div class="modal" id="md"><div class="modal-box" id="mb"></div></div>
+<div class="modal" id="nm"><form class="modal-box" id="nf"><h2>New export order<button type="button" onclick="nm.classList.remove('open')">&times;</button></h2>
+ <p class="hint" style="margin:-.6rem 0 1rem">For orders agreed by quote, WhatsApp or email. The customer gets an order number and can follow it on Track Order. No prices are saved and the shop stock does not change.</p>
+ <div class="row2"><div class="field"><label>Customer name</label><input id="n_name" required maxlength="80"></div><div class="field"><label>Country</label><input id="n_country" required maxlength="60"></div></div>
+ <div class="row2"><div class="field"><label>City</label><input id="n_city" maxlength="80"></div><div class="field"><label>Expected arrival <small class="hint">optional</small></label><input id="n_eta" type="date"></div></div>
+ <div class="row2"><div class="field"><label>Phone with country code</label><input id="n_phone" type="tel" maxlength="30" placeholder="+971..."></div><div class="field"><label>Email</label><input id="n_email" type="email" maxlength="120"></div></div>
+ <div class="field"><label>Address <small class="hint">optional</small></label><input id="n_addr" maxlength="250"></div>
+ <div class="field"><label>Products</label><div id="n_items"></div><button type="button" class="btn btn-ghost btn-sm" id="n_more" style="align-self:flex-start"><i class="fas fa-plus"></i> Add product</button></div>
+ <div class="actions-end"><button type="button" class="btn btn-ghost" onclick="nm.classList.remove('open')">Cancel</button><button class="btn btn-primary">Create order</button></div></form></div>`;
 const draw = () => {
   const q = document.getElementById('q').value.toLowerCase(), st = document.getElementById('st').value, ps = document.getElementById('ps').value;
   const list = orders.filter(o => (!st || o.status === st) && (!ps || o.paymentStatus === ps) && (o.number + o.customer.name + o.customer.email + o.customer.phone).toLowerCase().includes(q));
-  document.getElementById('tb').innerHTML = list.length ? list.map(o => `<tr style="cursor:pointer" data-id="${o.id}"><td><b>${E(o.number)}</b></td><td>${E(o.customer.name)}<br><small style="color:var(--muted)">${E(o.customer.phone)} · ${E(o.customer.city)}</small></td><td>${o.items.reduce((n, i) => n + i.qty, 0)}</td><td>${Admin.date(o.createdAt)}</td><td><b>${M(o.total)}</b></td><td>${PM[o.paymentMethod]}<br><span class="pill ${o.paymentStatus}">${PS[o.paymentStatus]}</span></td><td><span class="pill ${o.status}">${o.status}</span></td></tr>`).join('') : '<tr><td colspan="7"><div class="empty"><i class="fas fa-shopping-bag"></i>No orders found</div></td></tr>';
+  document.getElementById('tb').innerHTML = list.length ? list.map(o => `<tr style="cursor:pointer" data-id="${o.id}"><td><b>${E(o.number)}</b></td><td>${E(o.customer.name)}<br><small style="color:var(--muted)">${E([o.customer.phone || o.customer.email, o.customer.city, o.customer.country].filter(Boolean).join(' · '))}</small></td><td>${o.items.reduce((n, i) => n + i.qty, 0)}</td><td>${Admin.date(o.createdAt)}</td><td><b>${o.manual ? '-' : M(o.total)}</b></td><td>${PM[o.paymentMethod]}<br><span class="pill ${o.paymentStatus}">${PS[o.paymentStatus]}</span></td><td><span class="pill ${o.status}">${o.status}</span></td></tr>`).join('') : '<tr><td colspan="7"><div class="empty"><i class="fas fa-shopping-bag"></i>No orders found</div></td></tr>';
 };
 let all = false;
 const load = async () => { const d = await Admin.api('/orders' + (all ? '?all=1' : '')); orders = d.orders; older.hidden = !d.more; draw(); };
@@ -26,28 +35,51 @@ q.oninput = draw; st.onchange = draw; ps.onchange = draw;
 document.getElementById('tb').onclick = (e) => {
   const tr = e.target.closest('tr[data-id]'); if (!tr) return; const o = orders.find(x => x.id === tr.dataset.id);
   document.getElementById('mb').innerHTML = `<h2>${E(o.number)}<button onclick="md.classList.remove('open')">&times;</button></h2>
-   <dl class="kv"><dt>Customer</dt><dd><b>${E(o.customer.name)}</b></dd><dt>Phone</dt><dd><a href="tel:${E(o.customer.phone)}">${E(o.customer.phone)}</a> · <a href="${E(waLink(o))}" target="_blank">WhatsApp</a></dd><dt>Email</dt><dd>${E(o.customer.email)}</dd><dt>Address</dt><dd>${E(o.customer.address)}, ${E(o.customer.city)}</dd></dl>
-   ${o.items.map(i => `<div class="list-row"><span><img class="thumb" src="${Admin.img(i.image)}" alt="">${E(i.name)}${i.color ? ` <em style="color:var(--muted);font-style:normal">(${E(i.color)})</em>` : ''} × ${i.qty}${i.gift ? `<br><small style="color:#2e7d5b;font-weight:600"><i class="fas fa-gift"></i> Free ${E(i.gift)} — pack it with the watch</small>` : ''}</span><b>${M(i.price * i.qty)}</b></div>`).join('')}
-   <div class="list-row"><span>Subtotal</span><span>${M(o.subtotal)}</span></div>
+   <dl class="kv"><dt>Customer</dt><dd><b>${E(o.customer.name)}</b></dd><dt>Phone</dt><dd>${o.customer.phone ? `<a href="tel:${E(o.customer.phone)}">${E(o.customer.phone)}</a> · <a href="${E(waLink(o))}" target="_blank">WhatsApp</a>` : '-'}</dd><dt>Email</dt><dd>${E(o.customer.email) || '-'}</dd><dt>Address</dt><dd>${E(place(o.customer))}</dd></dl>
+   ${o.items.map(i => `<div class="list-row"><span>${i.image ? `<img class="thumb" src="${Admin.img(i.image)}" alt="">` : ''}${E(i.name)}${i.color ? ` <em style="color:var(--muted);font-style:normal">(${E(i.color)})</em>` : ''} × ${i.qty}${i.gift ? `<br><small style="color:#2e7d5b;font-weight:600"><i class="fas fa-gift"></i> Free ${E(i.gift)} — pack it with the watch</small>` : ''}</span>${o.manual ? '' : `<b>${M(i.price * i.qty)}</b>`}</div>`).join('')}
+   ${o.manual ? '' : `<div class="list-row"><span>Subtotal</span><span>${M(o.subtotal)}</span></div>
    ${o.discount ? `<div class="list-row"><span>Coupon ${E(o.couponCode)}</span><span>− ${M(o.discount)}</span></div>` : ''}
    <div class="list-row"><span>Delivery</span><span>${o.shipping ? M(o.shipping) : 'Free'}</span></div>
-   <div class="list-row"><b>Total</b><b>${M(o.total)}</b></div>
+   <div class="list-row"><b>Total</b><b>${M(o.total)}</b></div>`}
    <div class="box-sub"><b>${PM[o.paymentMethod]}</b> — <span class="pill ${o.paymentStatus}">${PS[o.paymentStatus]}</span>
     ${o.payment ? `<p style="margin-top:.4rem">Direct wallet payment from <b>${E(o.payment.payerMobile || '')}</b> — ${E(o.payment.message || o.payment.state)}${o.payment.txnRef ? '<br><small>Gateway ref: ' + E(o.payment.txnRef) + '</small>' : ''}</p>${o.paymentStatus === 'awaiting' ? '<button class="btn btn-ghost btn-sm" id="rc" type="button"><i class="fas fa-sync"></i> Re-check payment now</button>' : ''}` : ''}
     ${o.paymentRef ? `<p style="margin-top:.4rem">Transaction ID / ref: <b>${E(o.paymentRef)}</b> — check it in your ${PM[o.paymentMethod]} history for ${M(o.total)}</p>` : ''}
     <div class="field" style="margin:.7rem 0 0"><label>Payment status</label><select id="newps">${Object.entries(PS).map(([k, v]) => `<option value="${k}" ${k === o.paymentStatus ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
    <div class="box-sub"><b><i class="fas fa-shipping-fast"></i> Tracking <small class="hint">optional — the customer sees it and gets an email</small></b>
-    <div class="row2" style="margin-top:.6rem"><div class="field" style="margin:0"><label>Courier</label><input id="tr_c" list="couriers" placeholder="e.g. TCS, Leopards" value="${E(o.tracking?.courier || '')}"><datalist id="couriers"><option>TCS</option><option>Leopards</option><option>M&amp;P</option><option>PostEx</option><option>Trax</option><option>BlueEx</option><option>Call Courier</option><option>Pakistan Post</option></datalist></div>
+    <div class="row2" style="margin-top:.6rem"><div class="field" style="margin:0"><label>Courier</label><input id="tr_c" list="couriers" placeholder="e.g. TCS, Leopards" value="${E(o.tracking?.courier || '')}"><datalist id="couriers"><option>TCS</option><option>Leopards</option><option>M&amp;P</option><option>PostEx</option><option>Trax</option><option>BlueEx</option><option>Call Courier</option><option>Pakistan Post</option><option>DHL</option><option>FedEx</option><option>UPS</option><option>Aramex</option></datalist></div>
     <div class="field" style="margin:0"><label>Tracking number</label><input id="tr_n" placeholder="e.g. 3012345678" value="${E(o.tracking?.number || '')}"></div></div>
-    <div class="field" style="margin:.6rem 0 0"><label>Tracking link <small class="hint">optional</small></label><input id="tr_u" placeholder="https://..." value="${E(o.tracking?.url || '')}"></div></div>
+    <div class="field" style="margin:.6rem 0 0"><label>Tracking link <small class="hint">optional</small></label><input id="tr_u" placeholder="https://..." value="${E(o.tracking?.url || '')}"></div>
+    <div class="field" style="margin:.6rem 0 0"><label>Expected arrival <small class="hint">optional</small></label><input id="tr_e" type="date" value="${E(o.eta || '')}"></div></div>
+   <div class="box-sub"><b><i class="fas fa-globe"></i> Shipment updates <small class="hint">each step of the journey: the customer sees it on Track Order and gets an email</small></b>
+    <div id="up_list"></div>
+    <div class="row2" style="margin-top:.6rem"><div class="field" style="margin:0"><label>New update</label><input id="up_t" list="steps" maxlength="80" placeholder="e.g. Customs clearance"><datalist id="steps"><option>In production</option><option>Quality check</option><option>Packed</option><option>Handed to courier</option><option>At the port</option><option>Left Pakistan</option><option>Arrived in destination country</option><option>Customs clearance</option><option>Customs cleared</option><option>Out for delivery</option></datalist></div>
+    <div class="field" style="margin:0"><label>Place</label><input id="up_p" maxlength="80" placeholder="e.g. Karachi, Pakistan"></div></div>
+    <div class="row2" style="margin-top:.6rem"><div class="field" style="margin:0"><label>Date and time <small class="hint">empty = now</small></label><input id="up_d" type="datetime-local"></div>
+    <div class="field" style="margin:0"><label>Note <small class="hint">optional</small></label><input id="up_n" maxlength="300"></div></div></div>
    <div class="field"><label>Order status</label><select id="newst">${['pending','processing','shipped','delivered','cancelled'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-   <div class="actions-end"><button class="btn btn-ghost" onclick="md.classList.remove('open')">Close</button><button class="btn btn-ghost" id="pr"><i class="fas fa-print"></i> Print order</button><button class="btn btn-primary" id="sv">Save changes</button></div>`;
+   <div class="actions-end"><button class="btn btn-ghost" onclick="md.classList.remove('open')">Close</button>${o.manual ? '' : '<button class="btn btn-ghost" id="pr"><i class="fas fa-print"></i> Print order</button>'}<button class="btn btn-primary" id="sv">Save changes</button></div>`;
   document.getElementById('md').classList.add('open');
   const rc = document.getElementById('rc'); if (rc) rc.onclick = async () => { rc.disabled = true; try { await Admin.api('/orders/' + o.id + '/recheck', { method: 'POST', body: {} }); Admin.toast('Payment re-checked'); md.classList.remove('open'); load(); } catch (x) { Admin.toast(x.message, true); rc.disabled = false; } };
-  document.getElementById('pr').onclick = () => window.TWG_INVOICE.print(o);
-  document.getElementById('sv').onclick = async () => { try { await Admin.api('/orders/' + o.id, { method: 'PUT', body: { status: newst.value !== o.status ? newst.value : undefined, paymentStatus: newps.value !== o.paymentStatus ? newps.value : undefined, tracking: { courier: tr_c.value, number: tr_n.value, url: tr_u.value } } }); md.classList.remove('open'); Admin.toast('Order updated'); load(); } catch (x) { Admin.toast(x.message, true); } };
+  const pr = document.getElementById('pr'); if (pr) pr.onclick = () => window.TWG_INVOICE.print(o);
+  let ups = o.updates || [];
+  const drawUps = () => { up_list.innerHTML = ups.map((u, i) => `<div class="list-row"><span><b>${E(u.title)}</b><br><small style="color:var(--muted)">${E([u.place, new Date(u.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), u.note].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn btn-danger btn-sm" data-i="${i}" aria-label="Remove update"><i class="fas fa-trash"></i></button></div>`).join(''); };
+  up_list.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) { ups = ups.filter((_, i) => i !== Number(b.dataset.i)); drawUps(); } };
+  drawUps();
+  document.getElementById('sv').onclick = async () => { try { if (!up_t.value.trim() && (up_p.value.trim() || up_n.value.trim())) throw new Error('Write what happened in "New update"'); const add = up_t.value.trim() ? [{ title: up_t.value, place: up_p.value, note: up_n.value, at: up_d.value ? new Date(up_d.value).toISOString() : new Date().toISOString() }] : []; await Admin.api('/orders/' + o.id, { method: 'PUT', body: { updates: [...add, ...ups], eta: tr_e.value, status: newst.value !== o.status ? newst.value : undefined, paymentStatus: newps.value !== o.paymentStatus ? newps.value : undefined, tracking: { courier: tr_c.value, number: tr_n.value, url: tr_u.value } } }); md.classList.remove('open'); Admin.toast('Order updated'); load(); } catch (x) { Admin.toast(x.message, true); } };
 };
 md.onclick = (e) => { if (e.target === md) md.classList.remove('open'); };
+const addLine = () => n_items.insertAdjacentHTML('beforeend', '<div style="display:grid;grid-template-columns:1fr 100px;gap:.6rem;margin-bottom:.5rem"><input class="n_i" maxlength="100" placeholder="Product, e.g. Men leather jacket" aria-label="Product"><input class="n_q" type="number" min="1" value="1" aria-label="Quantity"></div>');
+n_more.onclick = addLine;
+document.getElementById('add').onclick = () => { nf.reset(); n_items.innerHTML = ''; addLine(); nm.classList.add('open'); };
+nf.onsubmit = async (e) => {
+  e.preventDefault();
+  const items = [...n_items.children].map((r) => ({ name: r.querySelector('.n_i').value, qty: r.querySelector('.n_q').value }));
+  try {
+    const { order } = await Admin.api('/orders/manual', { method: 'POST', body: { customer: { name: n_name.value, country: n_country.value, city: n_city.value, phone: n_phone.value, email: n_email.value, address: n_addr.value }, items, eta: n_eta.value } });
+    nm.classList.remove('open'); Admin.toast('Order ' + order.number + ' created'); await load(); document.querySelector('tr[data-id="' + order.id + '"]')?.click();
+  } catch (x) { Admin.toast(x.message, true); }
+};
+q.value = new URLSearchParams(location.search).get('q') || '';          // opened from Quotes: show that order
 load();
 })();
 </script></body></html>

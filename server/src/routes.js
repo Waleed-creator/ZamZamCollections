@@ -20,7 +20,7 @@ const now = () => new Date().toISOString();
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const siteBase = (req) => (process.env.SITE_URL || '').trim().replace(/\/$/, '') || `${req.protocol}://${req.get('host')}`;
-const users = db.col('users'), products = db.col('products'), orders = db.col('orders'), messages = db.col('messages'), coupons = db.col('coupons'), reviews = db.col('reviews'), categories = db.col('categories'), subscribers = db.col('subscribers');
+const users = db.col('users'), products = db.col('products'), orders = db.col('orders'), messages = db.col('messages'), quotes = db.col('quotes'), coupons = db.col('coupons'), reviews = db.col('reviews'), categories = db.col('categories'), subscribers = db.col('subscribers');
 
 r.get('/config', wrap(async (_q, res) => res.json(await publicConfig())));
 
@@ -364,7 +364,7 @@ r.post('/categories', requireAdmin, wrap(async (req, res) => {
   let id = slugify(name) || 'category', n = 2;
   while (await categories.get(id)) id = `${slugify(name) || 'category'}-${n++}`;
   const all = await categories.all();
-  res.status(201).json({ category: await categories.add({ name, title: str(req.body.title, 60) || name, order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
+  res.status(201).json({ category: await categories.add({ name, title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
 }));
 r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const c = await categories.get(req.params.id);
@@ -372,6 +372,7 @@ r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const patch = {};
   if (req.body.name !== undefined) { patch.name = str(req.body.name, 40); if (!patch.name) throw bad('Enter a category name'); }
   if (req.body.title !== undefined) patch.title = str(req.body.title, 60) || patch.name || c.name;
+  if (req.body.group !== undefined) patch.group = str(req.body.group, 40);
   if (req.body.order !== undefined) patch.order = Number(req.body.order) || 0;
   if (req.body.active !== undefined) patch.active = req.body.active === true;
   if (req.body.asMain !== undefined) patch.asMain = req.body.asMain === true;
@@ -392,7 +393,7 @@ const cleanRedirect = (b) => {
   if (!/^\/[a-z0-9][a-z0-9/_-]{0,80}$/.test(from)) throw bad('Short link can only use letters, numbers, - and _ (example: /eid-sale)');
   if (redirects.isReserved(from)) throw bad('This address is used by the website itself. Please choose another one.');
   const to = String(b.to || '').trim();
-  if (!(/^\/(?!\/)/.test(to) || /^https?:\/\//i.test(to)) || to.length > 500) throw bad('Send visitors to a page on your site (like /product/5 or /#cat-men) or to a full https:// address');
+  if (!(/^\/(?!\/)/.test(to) || /^https?:\/\//i.test(to)) || to.length > 500) throw bad('Send visitors to a page on your site (like /product/5 or /#cat-bags) or to a full https:// address');
   return { from, to, type: Number(b.type) === 302 ? 302 : 301, active: b.active !== false };
 };
 r.get('/redirects', requireAdmin, wrap(async (_q, res) => res.json({ redirects: (await redirects.col.all()).sort((a, b) => String(b.createdAt).localeCompare(a.createdAt)) })));
@@ -416,6 +417,17 @@ r.put('/settings', requireAdmin, wrap(async (req, res) => res.json({ settings: m
 const STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 const PAY_STATUSES = ['unpaid', 'verifying', 'awaiting', 'paid', 'failed'];
 const PHONE_RE = /^(?:\+?92|0)?3\d{9}$/;
+const orderNumber = () => 'ZZC-' + Date.now().toString(36).toUpperCase();
+// shipment news written in Admin (newest first) and the expected arrival day; the customer reads both on Track Order
+const cleanUpdates = (list) => (Array.isArray(list) ? list : []).slice(0, 60).map((u) => ({ at: Number.isNaN(Date.parse(u?.at)) ? now() : new Date(u.at).toISOString(), title: str(u?.title, 80), place: str(u?.place, 80), note: str(u?.note, 300) }))
+  .filter((u) => u.title).sort((a, b) => b.at.localeCompare(a.at));
+const cleanEta = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : '');
+// same phone with or without the country code or the first 0, or the same email
+const sameContact = (c, typed) => {
+  if (typed.includes('@')) return !!c.email && c.email === typed.toLowerCase();
+  const [a, b] = [c.phone, typed].map((v) => String(v || '').replace(/\D/g, '').replace(/^0+/, ''));
+  return a.length >= 8 && b.length >= 8 && (a.endsWith(b) || b.endsWith(a));
+};
 const publicOrder = (o) => { const { payment, ...rest } = o; return { ...rest, payment: payment ? { state: payment.state, message: payment.message } : undefined }; };
 r.post('/orders', optionalAuth, wrap(async (req, res) => {
   const c = req.body.customer || {};
@@ -464,7 +476,7 @@ r.post('/orders', optionalAuth, wrap(async (req, res) => {
     moveStock(t, found, items, -1);
     if (c) t.update('coupons', c.id, { used: (c.used || 0) + 1 });
     return t.add('orders', {
-      history: [{ status: 'pending', at: now() }], number: 'ZZC-' + Date.now().toString(36).toUpperCase(), userId: req.auth?.uid || null, customer, items,
+      history: [{ status: 'pending', at: now() }], number: orderNumber(), userId: req.auth?.uid || null, customer, items,
       subtotal, discount, couponCode: c ? c.code : '', couponId: c ? c.id : '', shipping, total: subtotal - discount + shipping,
       paymentMethod: method.id, paymentRef, paymentStatus: method.mode === 'direct' ? 'awaiting' : method.id === 'cod' ? 'unpaid' : 'verifying', status: 'pending', createdAt: now(),
     });
@@ -483,6 +495,30 @@ r.post('/orders', optionalAuth, wrap(async (req, res) => {
   if (result.state === 'paid') order = await pay.settle(order, result);
   res.status(201).json({ order: publicOrder(order), payment: { state: result.state === 'paid' ? 'paid' : 'pending', token: pollToken } });
 }));
+// customer and products of a quote request or an export order: any country, and no shop prices
+const exportCustomer = (c) => {
+  const customer = { name: str(c?.name, 80), email: str(c?.email, 120).toLowerCase(), phone: str(c?.phone, 30).replace(/[^\d+]/g, ''), address: str(c?.address, 250), city: str(c?.city, 80), country: str(c?.country, 60) };
+  if (!customer.name || !customer.country) throw bad('Please enter the name and the country');
+  if (!customer.email && !customer.phone) throw bad('Please enter a phone number or an email');
+  if (customer.email && !emailOk(customer.email)) throw bad('Please enter a valid email');
+  customer.phone = customer.phone.replace(/^00/, '+');
+  if (/^pakistan$/i.test(customer.country)) customer.phone = customer.phone.replace(/^0/, '+92');
+  if (customer.phone && (customer.phone[0] === '0' || customer.phone.replace(/\D/g, '').length < 8)) throw bad('Please enter the full phone number with the country code, e.g. +971501234567');
+  return customer;
+};
+const exportItems = (list) => {
+  const items = (Array.isArray(list) ? list : []).slice(0, 50).map((i) => ({ name: str(i?.name, 100), qty: Math.min(1000000, Math.max(1, parseInt(i?.qty, 10) || 1)), details: str(i?.details, 200) })).filter((i) => i.name);
+  if (!items.length) throw bad('Please add at least one product');
+  return items;
+};
+const manualOrder = (customer, items, eta) => ({ manual: true, history: [{ status: 'pending', at: now() }], number: orderNumber(), userId: null, customer, items: items.map((i) => ({ name: i.name, color: i.details, qty: i.qty, price: 0 })),
+  subtotal: 0, discount: 0, couponCode: '', couponId: '', shipping: 0, total: 0, paymentMethod: 'quote', paymentRef: '', paymentStatus: 'unpaid', status: 'pending', eta: cleanEta(eta), updates: [], createdAt: now() });
+// An order agreed outside the shop (a quote, an export shipment). It has no prices and takes no stock: it gives the customer an order number to follow.
+r.post('/orders/manual', requireAdmin, wrap(async (req, res) => {
+  const order = await orders.add(manualOrder(exportCustomer(req.body.customer), exportItems(req.body.items), req.body.eta));
+  mail.shipmentUpdate(order, { title: 'Order confirmed' });
+  res.status(201).json({ order });
+}));
 r.get('/orders/:id/pay-status', wrap(async (req, res) => {
   const o = await orders.get(req.params.id);
   if (!o || !o.payment || o.payment.pollToken !== req.query.token) throw bad('Order not found', 404);
@@ -494,12 +530,13 @@ r.post('/orders/:id/recheck', requireAdmin, wrap(async (req, res) => {
   if (!o) throw bad('Order not found', 404);
   res.json({ order: await pay.check(o) });
 }));
-r.get('/track', wrap(async (req, res) => {          // guests can follow an order with order number + phone number
-  const number = str(req.query.number, 40).toUpperCase(), phone = str(req.query.phone, 30).replace(/\D/g, '').slice(-10);
-  if (!number || phone.length < 10) throw bad('Enter your order number and the phone number used for the order');
+r.get('/track', wrap(async (req, res) => {          // guests can follow an order with order number + phone number or email
+  const number = str(req.query.number, 40).toUpperCase(), contact = str(req.query.contact, 120);
+  if (!number || !contact) throw bad('Enter your order number and the mobile number or email used for the order');
   const o = await orders.find('number', number);
-  if (!o || o.customer.phone.replace(/\D/g, '').slice(-10) !== phone) throw bad('We could not find an order with these details. Please check and try again.', 404);
-  res.json({ order: { number: o.number, status: o.status, paymentStatus: o.paymentStatus, paymentMethod: o.paymentMethod, createdAt: o.createdAt, total: o.total, city: o.customer.city,
+  if (!o || !sameContact(o.customer, contact)) throw bad('We could not find an order with these details. Please check and try again.', 404);
+  res.json({ order: { number: o.number, status: o.status, paymentStatus: o.paymentStatus, paymentMethod: o.paymentMethod, createdAt: o.createdAt, total: o.total, city: o.customer.city, country: o.customer.country || '',
+    manual: !!o.manual, eta: o.eta || '', updates: o.updates || [],
     items: o.items.map((i) => ({ name: i.name, color: i.color || '', qty: i.qty, image: i.image, gift: i.gift || '', giftImage: i.giftImage || '' })), tracking: o.tracking || null, history: o.history || [{ status: 'pending', at: o.createdAt }] } });
 }));
 r.get('/orders/mine', requireAuth, wrap(async (req, res) => {
@@ -521,6 +558,7 @@ r.put('/orders/:id', requireAdmin, wrap(async (req, res) => {
     if (url && !/^https?:\/\//i.test(url)) throw bad('Tracking link must start with https://');
     tracking = { courier: str(t.courier, 40), number: str(t.number, 60), url };
   }
+  const updates = b.updates === undefined ? null : cleanUpdates(b.updates);
   const newTracking = (o) => !!tracking?.number && tracking.number !== o.tracking?.number;
   const done = await changeOrder(req.params.id, (o) => {              // cancelling or re-opening also moves the stock
     const patch = { updatedAt: now() };
@@ -530,17 +568,49 @@ r.put('/orders/:id', requireAdmin, wrap(async (req, res) => {
     if (b.status === 'delivered' && o.paymentMethod === 'cod') patch.paymentStatus = 'paid';   // cash collected
     if (b.paymentStatus !== undefined) patch.paymentStatus = b.paymentStatus;
     if (tracking) patch.tracking = tracking;
+    if (updates) patch.updates = updates;
+    if (b.eta !== undefined) patch.eta = cleanEta(b.eta);
     return patch;
   });
   if (!done) throw bad('Order not found', 404);
   const { before: o, after: saved } = done;
   const owner = saved.userId ? await users.get(saved.userId) : null;
+  const news = (updates || []).find((u) => !(o.updates || []).some((x) => x.at === u.at && x.title === u.title));
   const wantsMail = !owner || owner.notifications !== false;               // Profile -> Settings -> Email Notifications
   if (wantsMail && saved.status !== o.status) mail.orderStatus(saved, saved.status[0].toUpperCase() + saved.status.slice(1));
   else if (wantsMail && newTracking(o)) mail.trackingAdded(saved);
+  else if (wantsMail && news) mail.shipmentUpdate(saved, news);
   else if (wantsMail && saved.paymentStatus === 'paid' && o.paymentStatus !== 'paid') mail.orderStatus(saved, 'Payment received');
   res.json({ order: saved });
 }));
+
+/* ---------- Quote requests (customers outside Pakistan and bulk buyers) ---------- */
+const QUOTE_STATUSES = ['new', 'quoted', 'ordered', 'closed'];
+r.post('/quotes', wrap(async (req, res) => {
+  const customer = { ...exportCustomer(req.body.customer), company: str(req.body.customer?.company, 100) };
+  const quote = await quotes.add({ number: 'ZZQ-' + Date.now().toString(36).toUpperCase(), customer, items: exportItems(req.body.items), message: str(req.body.message, 2000), status: 'new', note: '', createdAt: now() });
+  mail.quoteReceived(quote);
+  res.status(201).json({ number: quote.number });
+}));
+r.get('/quotes', requireAdmin, wrap(async (_req, res) => res.json({ quotes: (await quotes.all()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) })));
+r.get('/quotes/new', requireAdmin, wrap(async (_req, res) => res.json({ count: (await quotes.where('status', 'new')).length })));      // the number in the admin menu
+r.put('/quotes/:id', requireAdmin, wrap(async (req, res) => {
+  if (!QUOTE_STATUSES.includes(req.body.status)) throw bad('Invalid status');
+  if (!(await quotes.get(req.params.id))) throw bad('Quote request not found', 404);
+  res.json({ quote: await quotes.update(req.params.id, { status: req.body.status, note: str(req.body.note, 2000), updatedAt: now() }) });
+}));
+r.post('/quotes/:id/order', requireAdmin, wrap(async (req, res) => {          // price agreed: the request becomes an export order the customer can track (once only)
+  const order = await db.transaction(async (t) => {
+    const q = await t.get('quotes', req.params.id); if (!q) throw bad('Quote request not found', 404);
+    if (q.orderNumber) throw bad(`This request is already order ${q.orderNumber}`);
+    const o = t.add('orders', manualOrder(q.customer, q.items));
+    t.update('quotes', q.id, { status: 'ordered', orderNumber: o.number, updatedAt: now() });
+    return o;
+  });
+  mail.shipmentUpdate(order, { title: 'Order confirmed' });
+  res.status(201).json({ order });
+}));
+r.delete('/quotes/:id', requireAdmin, wrap(async (req, res) => { await quotes.remove(req.params.id); res.json({ ok: true }); }));
 
 /* ---------- Customers, messages, stats (admin) ---------- */
 r.get('/customers', requireAdmin, wrap(async (_req, res) => {

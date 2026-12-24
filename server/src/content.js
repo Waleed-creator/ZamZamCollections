@@ -55,7 +55,7 @@ const POLICY_DEFAULTS = {
     {
       "id": "tracking",
       "title": "Order Tracking",
-      "body": "When your parcel is handed to the courier we add the courier name and tracking number to your order. You can see it in **My Orders** (when signed in), in the email we send you, or on our [Track your order](/track) page with your order number and mobile number. Order updates are sent to the email address you used at checkout.",
+      "body": "When your parcel is handed to the courier we add the courier name and tracking number to your order. You can see it in **My Orders** (when signed in), in the email we send you, or on our [Track your order](/track) page with your order number and mobile number or email. Order updates are sent to the email address you used at checkout.",
       "toc": "Order tracking"
     },
     {

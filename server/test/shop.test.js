@@ -97,6 +97,48 @@ test('admin order update: tracking ships it, delivery marks COD as paid', async 
   assert.equal(done.paymentStatus, 'paid'); assert.equal(done.history.length, 4);
   assert.equal((await setOrder('nope', { status: 'delivered' })).status, 404);
 });
+test('export order: only admin makes it, the customer follows every step by phone or email', async () => {
+  const body = { customer: { name: 'Sara', country: 'UAE', city: 'Dubai', phone: '+971 50 123 4567', email: 'Sara@Example.com' }, items: [{ name: 'Leather jacket', qty: 200 }, { name: '' }], eta: '2027-02-10' };
+  assert.equal((await call('POST', '/orders/manual', body)).status, 401);
+  assert.equal((await asAdmin('POST', '/orders/manual', { ...body, customer: { name: 'Sara', country: 'UAE' } })).status, 400);
+  const o = (await asAdmin('POST', '/orders/manual', body)).order;
+  assert.deepEqual(o.items, [{ name: 'Leather jacket', color: '', qty: 200, price: 0 }]);
+  const updates = [{ title: 'Left Pakistan', place: 'Karachi', at: '2027-01-20T10:00:00Z' }, { title: 'Customs clearance', place: 'Dubai', at: '2027-01-25T10:00:00Z' }, { title: ' ' }];
+  await setOrder(o.id, { updates, tracking: { courier: 'DHL', number: '99' }, status: 'shipped' });
+  const track = (contact) => call('GET', `/track?number=${o.number}&contact=${encodeURIComponent(contact)}`);
+  for (const c of ['+971501234567', '00971 50 1234567', '0501234567', 'sara@example.com']) assert.equal((await track(c)).status, 200, c);
+  for (const c of ['0501234568', '4567', 'other@example.com', '@']) assert.equal((await track(c)).status, 404, c);
+  const seen = (await track('sara@example.com')).order;
+  assert.deepEqual([seen.updates.map((u) => u.title), seen.eta, seen.country, seen.tracking.number, seen.customer], [['Customs clearance', 'Left Pakistan'], '2027-02-10', 'UAE', '99', undefined]);
+  await setOrder(o.id, { paymentStatus: 'paid' }); assert.equal((await track('0501234567')).order.updates.length, 2);
+  assert.equal((await setOrder(o.id, { status: 'cancelled' })).order.status, 'cancelled');
+});
+test('quote request: anyone sends it, only admin reads it, it becomes one export order', async () => {
+  const from = '203.0.113.20', body = { customer: { name: 'Ali', company: 'Ali Trading', country: 'UAE', phone: '00971 50 7654321' }, items: [{ name: 'Belts', qty: 500, details: 'Black, 110 cm' }], message: 'With our logo' };
+  const send = (b) => call('POST', '/quotes', b, { from });
+  for (const bad of [{ ...body, items: [] }, { ...body, customer: { name: 'Ali', country: 'UAE' } }, { ...body, customer: { ...body.customer, phone: '0507654321' } }, { ...body, customer: { ...body.customer, country: '' } }, {}]) assert.equal((await send(bad)).status, 400);
+  const sent = await send({ ...body, status: 'ordered', note: 'x' });
+  assert.deepEqual([sent.status, /^ZZQ-/.test(sent.number)], [201, true]);
+  for (const [m, p] of [['GET', '/quotes'], ['GET', '/quotes/new'], ['PUT', '/quotes/x'], ['POST', '/quotes/x/order'], ['DELETE', '/quotes/x']]) assert.equal((await call(m, p, m === 'GET' ? null : {})).status, 401, m + p);
+  const find = async () => (await asAdmin('GET', '/quotes')).quotes.find((x) => x.number === sent.number), q = await find();
+  assert.deepEqual([q.status, q.note, q.customer.phone, q.items[0].details, (await asAdmin('GET', '/quotes/new')).count], ['new', '', '+971507654321', 'Black, 110 cm', 1]);
+  assert.equal((await asAdmin('PUT', '/quotes/' + q.id, { status: 'nope' })).status, 400);
+  assert.equal((await asAdmin('PUT', '/quotes/' + q.id, { status: 'quoted', note: 'USD 4 each' })).quote.note, 'USD 4 each');
+  const made = await Promise.all([1, 2, 3].map(() => asAdmin('POST', `/quotes/${q.id}/order`, {})));
+  assert.deepEqual(made.map((r) => r.status).sort(), [201, 400, 400]);
+  const o = made.find((r) => r.order).order;
+  assert.deepEqual([(await find()).status, (await find()).orderNumber, o.items[0].color, o.total], ['ordered', o.number, 'Black, 110 cm', 0]);
+  const seen = await call('GET', `/track?number=${o.number}&contact=0507654321`);
+  assert.equal(seen.status, 200); assert.doesNotMatch(JSON.stringify(seen), /USD 4/);
+  assert.equal((await asAdmin('DELETE', '/quotes/' + q.id)).status, 200); assert.equal(await find(), undefined);
+  await asAdmin('PUT', '/settings', { quote: { title: 'Ask for a price', intro: '' } });
+  const cfg = (await call('GET', '/config')).quote; assert.equal(cfg.title, 'Ask for a price'); assert.ok(cfg.intro && cfg.note);
+  let last; for (let i = 0; i < 12; i++) last = await send(body); assert.equal(last.status, 429);
+});
+test('a shop order can be tracked with 0300, +92300 or the email', async () => {
+  const o = (await order(await watch({ stock: 2 }))).order;
+  for (const c of ['03001234567', '+92 300 1234567', 'test@example.com']) assert.equal((await call('GET', `/track?number=${o.number}&contact=${encodeURIComponent(c)}`)).status, 200, c);
+});
 test('orders and coupon guesses are limited per connection', async () => {
   const id = await watch({ stock: 99 }), from = '203.0.113.9';
   const o = []; for (let i = 0; i < 22; i++) o.push((await order(id, 1, {}, { from })).status);
@@ -125,6 +167,6 @@ test('admin lists and public pages answer; private files do not', async () => {
   await call('POST', '/contact', { name: 'A', email: 'a@example.com', message: 'Hi' });
   assert.equal((await asAdmin('GET', '/messages/unread')).count, 1);
   assert.equal((await asAdmin('GET', '/stats')).status, 200);
-  for (const p of ['/', '/product/5', '/policies', '/checkout', '/track', '/sitemap.xml', '/theme.css', '/admin/orders']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 200, p);
+  for (const p of ['/', '/product/5', '/policies', '/checkout', '/track', '/manufacturing', '/request-quote', '/sitemap.xml', '/theme.css', '/admin/orders', '/admin/quotes']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 200, p);
   for (const p of ['/.env', '/server/.env', '/server/src/db.js', '/product/99999']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 404, p);
 });

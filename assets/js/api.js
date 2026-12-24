@@ -161,12 +161,8 @@
       categories.forEach((c) => { CAT_NAME[c.id] = c.name.replace(/^(Men|Ladies)$/i, (m) => (/^men$/i.test(m) ? "Men's" : "Ladies'")); CAT_INFO[c.id] = { short: c.name.replace(/\s*watches$/i, ''), asCheck: c.asCheck === true }; });
       const inCat = (p, c) => p.category === c.id || (p.collections || []).includes(c.id);     // main category, or ticked under "Also show in"
       const shown = categories.filter((c) => products.some((p) => inCat(p, c)));    // empty categories stay hidden until they get a product
-      window.TWG_CATEGORIES = shown;
+      window.TWG_CATEGORIES = categories;
       document.getElementById('catalog').innerHTML = shown.map((c) => section(c, products.filter((p) => inCat(p, c)))).join('') || '<p class="empty-note">New pieces arriving soon.</p>';
-      const nav = document.getElementById('navLinks');
-      if (nav) nav.innerHTML = shown.slice(0, 6).map((c) => `<a href="#cat-${esc(c.id)}">${esc(c.name)}</a>`).join('') + '<a href="#about">About</a><a href="#contact">Contact</a>';
-      const sf = document.getElementById('sfShop');
-      if (sf) sf.innerHTML = '<h4>Shop</h4>' + shown.map((c) => `<a href="#cat-${esc(c.id)}">${esc(c.name)}</a>`).join('');
       wireCatalogControls();
       document.querySelectorAll('#catalog section.products').forEach(applyLimit);
     } catch (e) { console.warn('API unavailable, showing the built-in catalogue.', e.message); }

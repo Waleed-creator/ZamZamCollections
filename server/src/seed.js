@@ -10,7 +10,7 @@ async function seed({ force = false } = {}) {
     console.log(`Seeded ${seedProducts.length} products`);
   }
   const cats = db.col('categories');
-  if ((await cats.all()).length === 0) {
+  if (db.mode === 'local-file' && (await cats.all()).length === 0) {      // for the sample watches; a real store's categories are made in Admin
     const base = [['men', 'Men', "Men's Collection"], ['ladies', 'Ladies', 'Ladies Collection'], ['couple', 'Couple Watches', 'Couple Watches'], ['new', 'New Arrivals', 'New Arrivals'], ['best', 'Best Sellers', 'Best Sellers']];
     for (let i = 0; i < base.length; i++) await cats.add({ name: base[i][1], title: base[i][2], order: i + 1, active: true }, base[i][0]);
     console.log('Created the 4 starting categories');

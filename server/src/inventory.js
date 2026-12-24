@@ -31,7 +31,7 @@ function changeOrder(id, makePatch) {
     const before = await t.get('orders', id); if (!before) return null;
     const patch = makePatch(before); if (!patch) return { before, after: before };
     const was = before.status === 'cancelled', is = (patch.status ?? before.status) === 'cancelled';
-    if (was !== is) {
+    if (was !== is && !before.manual) {                          // export orders typed in by Admin never took stock
       const found = await readProducts(t, before.items), c = before.couponId ? await t.get('coupons', before.couponId) : null;
       moveStock(t, found, before.items, is ? 1 : -1);
       if (c) t.update('coupons', c.id, { used: Math.max(0, (c.used || 0) + (is ? -1 : 1)) });

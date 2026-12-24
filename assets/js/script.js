@@ -6,13 +6,16 @@
         <div class="mobile-menu">
             <div class="menu-header">
                 <h2>Menu</h2>
-                <button class="close-menu">&times;</button>
+                <button class="close-menu" aria-label="Close menu">&times;</button>
             </div>
             <nav class="menu-items">
                 <a href="#hero" class="menu-item">Home</a>
-                ${(window.TWG_CATEGORIES || []).map(c => `<a href="#cat-${c.id}" class="menu-item">${TWG_API.esc(c.title)}</a>`).join('')}
+                ${(window.TWG_CATEGORIES || []).map(c => `<a href="#${c.productCount ? 'cat-' + c.id : 'catalog'}" class="menu-item">${TWG_API.esc(c.title)}</a>`).join('')}
                 <a href="#about" class="menu-item">About Us</a>
+                <a href="/track" class="menu-item">Track Order</a>
+                <a href="/manufacturing" class="menu-item">Manufacturing</a>
                 <a href="#contact" class="menu-item">Contact</a>
+                <a href="/request-quote" class="menu-item">Request Quote</a>
             </nav>
         </div>
     `;
@@ -22,155 +25,21 @@
     const menuToggle = document.querySelector('.menu-toggle');
     const closeMenu = mobileMenuOverlay.querySelector('.close-menu');
 
-    menuToggle.addEventListener('click', () => {
-        mobileMenuOverlay.classList.add('active');
-        document.body.style.overflow = 'hidden'; // Prevent scrolling when menu is open
-    });
+    const showMenu = (on) => {
+        mobileMenuOverlay.classList.toggle('active', on);
+        document.body.style.overflow = on ? 'hidden' : ''; // No page scrolling while the menu is open
+    };
+    const menuOpen = () => mobileMenuOverlay.classList.contains('active');
 
-    closeMenu.addEventListener('click', () => {
-        mobileMenuOverlay.classList.remove('active');
-        document.body.style.overflow = ''; // Restore scrolling
-    });
+    menuToggle.addEventListener('click', () => showMenu(true));
+    closeMenu.addEventListener('click', () => showMenu(false));
 
-    // Close menu when clicking outside
-    mobileMenuOverlay.addEventListener('click', (e) => {
-        if (e.target === mobileMenuOverlay) {
-            mobileMenuOverlay.classList.remove('active');
-            document.body.style.overflow = '';
-        }
-    });
-
-    // Search Toggle
-    const searchButton = document.querySelector('.fa-search').parentElement;
-    const searchOverlay = document.createElement('div');
-    searchOverlay.className = 'search-overlay';
-    searchOverlay.innerHTML = `
-        <div class="search-container">
-            <input type="text" placeholder="Search products...">
-            <button class="close-search">&times;</button>
-        </div>
-    `;
-    document.body.appendChild(searchOverlay);
-
-    searchButton.classList.add('search-button');
-
-    searchButton.addEventListener('click', () => {
-        searchOverlay.classList.add('active');
-        setTimeout(() => {
-            searchOverlay.querySelector('input').focus();
-        }, 100);
-    });
-
-    searchOverlay.querySelector('.close-search').addEventListener('click', () => {
-        searchOverlay.classList.remove('active');
-    });
-
-    // Search functionality
-    const searchInput = searchOverlay.querySelector('input');
-    const productGrid = document.querySelector('.product-grid');
-    const products = Array.from(document.querySelectorAll('.product-card'));
-
-    searchInput.addEventListener('input', (e) => {
-        const searchTerm = e.target.value.toLowerCase().trim();
-        let searchResults = searchOverlay.querySelector('.search-results');
-        
-        if (!searchResults) {
-            searchResults = document.createElement('div');
-            searchResults.className = 'search-results';
-            searchOverlay.querySelector('.search-container').appendChild(searchResults);
-        }
-
-        if (searchTerm === '') {
-            searchResults.innerHTML = '';
-            return;
-        }
-
-        const filteredProducts = Array.from(document.querySelectorAll('.product-card')).filter(product => {
-            const name = product.querySelector('h3').textContent.toLowerCase();
-            const price = product.querySelector('.price').textContent.toLowerCase();
-            return name.includes(searchTerm) || price.includes(searchTerm);
-        });
-
-        if (filteredProducts.length === 0) {
-            searchResults.innerHTML = `
-                <div class="no-results">
-                    <i class="fas fa-search"></i>
-                    <p>No products found matching "${searchTerm}"</p>
-                </div>
-            `;
-        } else {
-            searchResults.innerHTML = filteredProducts.map(product => `
-                <div class="search-result-item" data-id="${product.dataset.id}">
-                    <img src="${product.querySelector('img').src}" alt="${product.querySelector('h3').textContent}">
-                    <div class="search-result-details">
-                        <h4>${product.querySelector('h3').textContent}</h4>
-                        <p class="price">${product.querySelector('.price').textContent}</p>
-                    </div>
-                    <button class="add-to-cart-btn">
-                        <i class="fas fa-shopping-cart"></i> Add
-                    </button>
-                </div>
-            `).join('');
-        }
-    });
-
-    // Add click handlers for search results
-    searchOverlay.addEventListener('click', (e) => {
-        const searchResultItem = e.target.closest('.search-result-item');
-        if (!searchResultItem) return;
-
-        const addToCartBtn = e.target.closest('.add-to-cart-btn');
-        if (addToCartBtn) {
-            e.stopPropagation();
-            const productId = searchResultItem.dataset.id;
-            const product = {
-                id: productId,
-                name: searchResultItem.querySelector('h4').textContent,
-                price: searchResultItem.querySelector('.price').textContent,
-                image: searchResultItem.querySelector('img').src,
-                quantity: 1
-            };
-
-            // Add to cart
-            if (goChoose(productId)) return;
-            const existingItem = cartItems.find(item => item.id === productId && !item.color);
-            const lim = cartLimit({ id: productId, color: '' });
-            if ((existingItem ? existingItem.quantity : 0) + 1 > lim) { showNotification(lim <= 0 ? 'This watch is sold out' : `Only ${lim} in stock`, 'error'); return; }
-            if (existingItem) {
-                existingItem.quantity += 1;
-            } else {
-                cartItems.push(product);
-            }
-
-            updateCart();
-            showNotification('Added to cart!', 'success');
-            
-            // Show feedback
-            addToCartBtn.innerHTML = '<i class="fas fa-check"></i> Added';
-            addToCartBtn.style.background = '#28a745';
-            setTimeout(() => {
-                addToCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> Add';
-                addToCartBtn.style.background = '';
-            }, 2000);
-        } else {
-            // Handle clicking on the search result item
-            // You can add navigation to product detail page here
-            console.log('Product clicked:', searchResultItem.dataset.id);
-        }
-    });
-
-    // NEW: clicking a search result (photo, name, price or empty space) opens that product's details page.
-    // The "Add" button keeps working as before (handled above).
-    searchOverlay.addEventListener('click', (e) => {
-        const item = e.target.closest('.search-result-item');
-        if (!item || e.target.closest('.add-to-cart-btn')) return;
-        const card = document.querySelector('.product-card[data-id="' + item.dataset.id + '"]');
-        const link = card && card.querySelector('h3 a, .pc-media a');
-        window.location.href = (link && link.getAttribute('href')) || '/product/' + item.dataset.id;
-    });
+    // Close menu when clicking outside, with Esc, or when the screen becomes wide enough for the full header (tablet turned sideways)
+    mobileMenuOverlay.addEventListener('click', (e) => { if (e.target === mobileMenuOverlay) showMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) { showMenu(false); menuToggle.focus(); } });
+    window.matchMedia('(min-width: 48em) and (min-height: 30em)').addEventListener('change', () => { if (menuOpen()) showMenu(false); });
 
     // Profile Toggle
-    const profileButton = document.querySelector('.fa-user').parentElement;
     const profileMenu = document.createElement('div');
     profileMenu.className = 'profile-menu';
     profileMenu.innerHTML = `
@@ -183,22 +52,20 @@
     `;
     document.body.appendChild(profileMenu);
 
-    profileButton.addEventListener('click', () => {
+    // opened by the "My Account" link in the footer and by /#account
+    window.TWG_ACCOUNT_OPEN = () => {
         if (isAuthenticated) {
             showProfilePage();
             profileMenu.classList.remove('active');
         } else {
             showLoginForm();
         }
-    });
+    };
 
     // Close menus when clicking outside
     document.addEventListener('click', (e) => {
-        if (!e.target.closest('.profile-menu') && !e.target.closest('.fa-user')) {
+        if (!e.target.closest('.profile-menu')) {
             profileMenu.classList.remove('active');
-        }
-        if (!e.target.closest('.search-overlay') && !e.target.closest('.fa-search')) {
-            searchOverlay.classList.remove('active');
         }
         if (!e.target.closest('.mobile-menu') && !e.target.closest('.menu-toggle')) {
             mobileMenuOverlay.classList.remove('active');
@@ -1730,14 +1597,6 @@
     `;
     document.body.appendChild(wishlistOverlay);
 
-    // Add wishlist button click handler
-    const wishlistButton = document.querySelector('.fa-heart').parentElement;
-    wishlistButton.addEventListener('click', () => {
-        location.href = '/wishlist'; return;
-        wishlistOverlay.classList.add('active');
-        updateWishlistDisplay();
-    });
-
     // Close wishlist overlay
     wishlistOverlay.querySelector('.close-wishlist').addEventListener('click', () => {
         wishlistOverlay.classList.remove('active');
@@ -1747,7 +1606,6 @@
     window.toggleWishlist = function(productId, name, price, image) {
         const existingIndex = wishlistItems.findIndex(item => item.id === productId);
         const wishlistBtn = document.querySelector(`.product-card[data-id="${productId}"] .wishlist-btn`);
-        const wishlistBadge = document.querySelector('.fa-heart').parentElement.querySelector('.badge');
         
         if (existingIndex === -1) {
             // Add to wishlist
@@ -1772,9 +1630,6 @@
 
         // Update localStorage
         localStorage.setItem('wishlist', JSON.stringify(wishlistItems));
-        
-        // Update wishlist count badge
-        wishlistBadge.textContent = wishlistItems.length;
         
         // Update wishlist display
         updateWishlistDisplay();
@@ -1808,9 +1663,6 @@
 
     // Initialize wishlist state
     function initializeWishlist() {
-        const wishlistBadge = document.querySelector('.fa-heart').parentElement.querySelector('.badge');
-        wishlistBadge.textContent = wishlistItems.length;
-
         // Set active state for wishlist buttons
         wishlistItems.forEach(item => {
             const wishlistBtn = document.querySelector(`.product-card[data-id="${item.id}"] .wishlist-btn`);
@@ -1937,7 +1789,7 @@
         detailsDescription.textContent = (window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId] && window.TWG_PRODUCTS[productId].description) || productDescriptions[productId] || product.description;
         stockStatus.textContent = product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'; stockStatus.style.color = product.stock > 0 ? '' : 'var(--danger)';
         skuSpan.textContent = TWG_API.sku(window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId] ? window.TWG_PRODUCTS[productId] : { id: productId });
-        const _p = window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId]; categorySpan.textContent = _p ? ({ men: "Men's Watches", ladies: "Ladies' Watches", couple: 'Couple Watches', new: 'New Arrivals', best: 'Best Sellers' }[_p.category] || 'Smart Watches') : 'Smart Watches';
+        const _p = window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId]; categorySpan.textContent = ((window.TWG_CATEGORIES || []).find(c => _p && c.id === _p.category) || {}).name || '';
 
         // Show the overlay
         productDetailsOverlay.classList.add('active');
@@ -1970,15 +1822,14 @@
     }
 
     // Add this after the menu click handlers
-    document.querySelectorAll('.menu-item').forEach(item => {
+    document.querySelectorAll('.menu-item[href^="#"]').forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             const targetId = item.getAttribute('href').slice(1);
             const targetSection = document.getElementById(targetId);
             
             if (targetSection) {
-                mobileMenuOverlay.classList.remove('active');
-                document.body.style.overflow = '';
+                showMenu(false);
                 
                 targetSection.scrollIntoView({
                     behavior: 'smooth'

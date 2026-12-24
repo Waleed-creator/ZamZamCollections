@@ -68,6 +68,7 @@
           <button class="btn btn-primary" id="addBtn"><i class="fas fa-shopping-cart"></i> Add to cart</button>
           <button class="btn btn-outline" id="buyBtn">Buy now</button>
         </div>
+        <p class="rq-link">Outside Pakistan or buying in bulk? <a id="ppQuote">Request a quote</a></p>
         <ul class="pp-trust"><li><i class="fas fa-truck"></i> Delivery across Pakistan<span id="ppFree"></span></li><li><i class="fas fa-money-bill-wave"></i> Cash on Delivery, JazzCash, Easypaisa &amp; bank transfer</li><li><i class="fas fa-undo"></i> 7-day replacement for damaged items — <a href="/policies#shipping">see policy</a></li></ul>
         <p class="pp-sku">SKU: ${E(A.sku(product))}</p>
       </div></div>`;
@@ -77,6 +78,7 @@
       const left = lim(), price = A.priceOf(product, color);
       if (left > 0) q = Math.min(Math.max(1, q), left); else q = 1;
       qv.textContent = q;
+      $('#ppQuote').href = `/request-quote?product=${encodeURIComponent(product.id)}&qty=${q}${color ? '&color=' + encodeURIComponent(color) : ''}`;
       $('#ppPrice').textContent = M(price);
       const showWas = product.comparePrice > price ? product.comparePrice : 0;
       $('#ppWas').textContent = showWas ? M(showWas) : ''; $('#ppWas').hidden = !showWas;
