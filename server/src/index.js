@@ -12,7 +12,7 @@ const seed = require('./seed');
 const { env } = require('./config');
 const { themeCss } = require('./theme');
 const redirects = require('./redirects');
-const { getSettings } = require('./settings');
+const { getSettings, HERO_DEFAULTS } = require('./settings');
 const CT = require('./content');
 
 const safe = (fn) => (req, res, next) => fn(req, res, next).catch(next);      // a database error answers with an error instead of leaving the visitor waiting
@@ -83,19 +83,19 @@ const loaderHtml = (h, site) => {
   return css ? h.replace('</head>', () => `<style id="loaderCss">${css}</style></head>`) : h;
 };
 const gsc = () => (env('GOOGLE_SITE_VERIFICATION') ? `<meta name="google-site-verification" content="${env('GOOGLE_SITE_VERIFICATION').replace(/[^\w-]/g, '')}" />` : '');   // Google Search Console
-// Home page slider: the slides chosen in Admin -> Appearance (the built-in slides in index.html are used when none are saved)
+// Home page hero: photos, words and buttons come from Admin -> Appearance
 const heroHtml = async () => {
-  try {
-    const sl = (await getSettings()).hero?.slides;
-    if (!sl || !sl.length) return null;
-    const url = (u) => (/^https?:/i.test(u) ? u : '/' + String(u).replace(/^\/+/, ''));
-    return sl.map((x, i) => {
-      const alt = esc([x.title, x.titleEm].filter(Boolean).join(' ') || x.eyebrow || 'ZamZam Collections watches');
-      const btn = (t, l, c) => (t ? `<a href="${esc(l)}" class="btn ${c}">${esc(t)}</a>` : '');
-      const cta = btn(x.btn1, x.link1, 'btn-primary') + btn(x.btn2, x.link2, 'btn-ghost');
-      return `<div class="hero-slide${i ? '' : ' active'}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${sl.length}"><picture>${x.imgM ? `<source media="(max-width:700px)" srcset="${esc(url(x.imgM))}" />` : ''}<img src="${esc(url(x.img))}" alt="${alt}" width="1920" height="1080" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} /></picture><div class="hero-content">${x.eyebrow ? `<span class="hero-eyebrow">${esc(x.eyebrow)}</span>` : ''}${x.title || x.titleEm ? `<h2>${esc(x.title)}${x.titleEm ? `${x.title ? '<br />' : ''}<em>${esc(x.titleEm)}</em>` : ''}</h2>` : ''}${x.text ? `<p>${esc(x.text)}</p>` : ''}${cta ? `<div class="hero-cta">${cta}</div>` : ''}</div></div>`;
-    }).join('');
-  } catch { return null; }                                 // fall back to the built-in slides
+  const { hero: h, store } = await getSettings().catch(() => ({ hero: HERO_DEFAULTS, store: {} }));
+  const url = (u) => esc(/^https?:/i.test(u) ? u : '/' + u.replace(/^\/+/, '')), wa = String(store.whatsapp || '').replace(/\D/g, '');
+  const href = (l) => { const to = l !== 'whatsapp' ? l : wa && `https://wa.me/${wa}?text=${encodeURIComponent(`Hello ${store.name}, I have a question about your leather products.`)}`; return to && `href="${esc(to)}"${/^https?:/i.test(to) ? ' target="_blank" rel="noopener"' : ''}`; };
+  const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
+  const btn = (t, l, main) => (!t || !href(l) ? '' : `<a class="hero-btn${main ? ' full' : ''}" ${href(l)}>${l === 'whatsapp' ? '<i class="fab fa-whatsapp" aria-hidden="true"></i>' : ''}<span>${esc(t).replace(/^(.+ )(WhatsApp)$/i, '<span class="hero-long">$1</span>$2')}</span>${main ? arrow : ''}</a>`);
+  const lines = h.title.split('\n'), fit = Math.max(0.55, Math.min(1, 13 / Math.max(...lines.map((x) => x.length)))).toFixed(2);       // long lines get a smaller heading
+  return `<section class="hero" id="hero" aria-labelledby="heroTitle"><div class="hero-hide" aria-hidden="true"></div><div class="hero-in"><div class="hero-txt">
+      ${h.eyebrow ? `<p class="hero-eye">${esc(h.eyebrow)}</p>` : ''}<h2 id="heroTitle" style="--fit:${fit}">${lines.map((x) => `<span>${esc(x)}</span>`).join(' ')}</h2>${h.text ? `<p class="hero-text">${esc(h.text)}</p>` : ''}
+      <div class="hero-cta">${btn(h.btn1, h.link1, true)}${btn(h.btn2, h.link2)}</div></div>
+    <div class="hero-pics"><figure class="hero-big"><img src="${url(h.img1)}" alt="${esc(h.alt1)}" fetchpriority="high" /></figure><figure class="hero-small"><img src="${url(h.img2)}" alt="${esc(h.alt2)}" /></figure>
+      ${h.cardTitle && href(h.cardLink) ? `<a class="hero-note" ${href(h.cardLink)}><b>${esc(h.cardTitle)}</b>${h.cardText ? `<span>${esc(h.cardText)}</span>` : ''}${h.cardBtn ? `<u>${esc(h.cardBtn)}</u>` : ''}</a>` : ''}</div></div></section>`;
 };
 app.get('/', async (_q, res) => {
   let list = '';                                         // plain product links for search engines / no-JS visitors (the page replaces this with the full catalogue)
@@ -104,8 +104,7 @@ app.get('/', async (_q, res) => {
     list = '<noscript><ul>' + ps.map((p) => `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a> &mdash; Rs. ${Number(p.price || 0).toLocaleString('en-PK')}</li>`).join('') + '</ul></noscript>';
   } catch { /* page still works without it */ }
   const hero = await heroHtml();
-  let html = indexTpl;
-  if (hero) html = html.replace(/<!--HERO-START-->[\s\S]*?<!--HERO-END-->/, () => hero);
+  let html = indexTpl.replace('<!--HERO-->', () => hero);
   try { const site = (await getSettings()).site; html = loaderHtml(seoHtml(html, site), site); } catch { /* built-in title and description stay */ }
   res.type('html').send(html.replace(/__SITE_URL__/g, siteUrl()).replace('<!--GSC-->', gsc()).replace('<!--CATALOG-->', list));
 });

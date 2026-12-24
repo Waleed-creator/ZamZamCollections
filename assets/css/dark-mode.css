@@ -2,7 +2,7 @@
 [data-theme="dark"]{
   --ink:#f3efe9; --ink-2:#c9c1b6; --muted:#8f877d;
   --bg:#0f0d0b; --surface:#1a1714; --surface-2:#241f1b; --line:#2e2822;
-  --accent:#c9a36a; --accent-dark:#d9b87f; --accent-soft:#2c241a;
+  --accent:#c9a36a; --accent-dark:#d9b87f; --accent-soft:#2c241a; --shade:0,0,0;
   --shadow:0 10px 30px -12px rgba(0,0,0,.7); --shadow-lg:0 30px 60px -20px rgba(0,0,0,.8);
 }
 [data-theme="dark"] .product-badge{background:var(--accent);color:#14110f}
@@ -183,3 +183,4 @@ html body .pc-sub{display:none !important}
 
 /* Product page title: smaller, so most names fit on one line (phones keep their own size) */
 @media (min-width:601px){.pp-info h1{font-size:clamp(1.5rem,2.4vw,1.9rem);line-height:1.2}}
+[data-theme="dark"] .navbar{box-shadow:0 6px 30px rgba(0,0,0,.65)}

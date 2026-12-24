@@ -35,10 +35,18 @@ const QUOTE_DEFAULTS = {
   intro: 'Buying from outside Pakistan, or in bulk? Tell us what you need and we will send you a price.',
   note: 'We will check your request and reply on WhatsApp or by email.',
 };
+// Home page hero. The three starting photos (bag, jacket, leather) are free CC0 pictures from rawpixel and StockSnap; the owner's own photos replace them in Admin -> Appearance
+const HERO_DEFAULTS = {
+  img1: 'img/hero/bag.webp', alt1: 'Brown leather bag with two buckled straps', img2: 'img/hero/jacket.webp', alt2: 'Brown leather jacket seen from the back',
+  eyebrow: 'Leather garments and goods from Pakistan', title: 'Leather that\ngets better\nwith age',
+  text: 'Jackets, coats, bags, wallets and belts. Buy a single piece with cash on delivery in Pakistan, or ask us for a bulk or export price.',
+  btn1: 'View Collection', link1: '#catalog', btn2: 'Ask on WhatsApp', link2: 'whatsapp',
+  cardTitle: 'Buying in bulk?', cardText: 'Tell us the product, quantity and country.', cardBtn: 'Request a quote', cardLink: '/request-quote',
+};
 const defaults = () => ({
   theme: THEME_DEFAULTS,
   about: { img1: '', img2: '', img3: '' },
-  hero: { slides: [] },
+  hero: HERO_DEFAULTS,
   contact: CONTACT_DEFAULTS,
   quote: QUOTE_DEFAULTS,
   aboutText: CT.ABOUT_TEXT_DEFAULTS,
@@ -56,7 +64,7 @@ const defaults = () => ({
   },
 });
 const merge = (d, s) => { const o = {}; for (const k of Object.keys(d)) o[k] = typeof d[k] === 'object' ? { ...d[k], ...(s?.[k] || {}) } : d[k]; return o; };
-const mergeAll = (saved) => ({ aboutText: { ...CT.ABOUT_TEXT_DEFAULTS, ...(saved?.aboutText || {}) }, policies: saved?.policies && Array.isArray(saved.policies.sections) ? saved.policies : null, site: { ...CT.SITE_DEFAULTS, ...(saved?.site || {}) }, contact: { ...CONTACT_DEFAULTS, ...(saved?.contact || {}) }, quote: { ...QUOTE_DEFAULTS, ...(saved?.quote || {}) }, hero: { slides: Array.isArray(saved?.hero?.slides) ? saved.hero.slides : [] }, about: { ...defaults().about, ...(saved?.about || {}) }, theme: { light: { ...THEME_DEFAULTS.light, ...(saved?.theme?.light || {}) }, dark: { ...THEME_DEFAULTS.dark, ...(saved?.theme?.dark || {}) } }, store: { ...defaults().store, ...(saved?.store || {}) }, payments: Object.fromEntries(Object.entries(defaults().payments).map(([k, v]) => [k, { ...v, ...(saved?.payments?.[k] || {}) }])) });
+const mergeAll = (saved) => ({ aboutText: { ...CT.ABOUT_TEXT_DEFAULTS, ...(saved?.aboutText || {}) }, policies: saved?.policies && Array.isArray(saved.policies.sections) ? saved.policies : null, site: { ...CT.SITE_DEFAULTS, ...(saved?.site || {}) }, contact: { ...CONTACT_DEFAULTS, ...(saved?.contact || {}) }, quote: { ...QUOTE_DEFAULTS, ...(saved?.quote || {}) }, hero: Object.fromEntries(Object.entries(HERO_DEFAULTS).map(([k, v]) => [k, saved?.hero?.[k] ?? v])), about: { ...defaults().about, ...(saved?.about || {}) }, theme: { light: { ...THEME_DEFAULTS.light, ...(saved?.theme?.light || {}) }, dark: { ...THEME_DEFAULTS.dark, ...(saved?.theme?.dark || {}) } }, store: { ...defaults().store, ...(saved?.store || {}) }, payments: Object.fromEntries(Object.entries(defaults().payments).map(([k, v]) => [k, { ...v, ...(saved?.payments?.[k] || {}) }])) });
 
 let cache = null, at = 0;
 async function getSettings() {
@@ -92,15 +100,20 @@ async function saveSettings(b) {
     faqTitle: s(c.faqTitle, 80), faqText: s(c.faqText, 260), helpTitle: s(c.helpTitle, 60), helpText: s(c.helpText, 160), helpBtn: s(c.helpBtn, 40),
     faq: (Array.isArray(c.faq) ? c.faq : []).slice(0, 15).map((x) => ({ q: s(x?.q, 160), a: s(x?.a, 900) })).filter((x) => x.q && x.a),
   });
-  const heroSlides = (arr) => (Array.isArray(arr) ? arr : []).slice(0, 8).map((x) => ({ img: imgOk(x?.img), imgM: imgOk(x?.imgM), eyebrow: s(x?.eyebrow, 80), title: s(x?.title, 80), titleEm: s(x?.titleEm, 80), text: s(x?.text, 220),
-    btn1: s(x?.btn1, 30), link1: linkOk(x?.link1, '#catalog'), btn2: s(x?.btn2, 30), link2: linkOk(x?.link2, '#about') })).filter((x) => x.img);   // home page slider; empty list = the built-in slides
+  const heroClean = (h) => {                                           // an empty button, card or text is left out on the page; photos and heading always have one
+    const link = (v, d) => (/^whatsapp$/i.test(s(v)) ? 'whatsapp' : linkOk(v, d)), D = HERO_DEFAULTS;
+    return { img1: imgOk(h.img1) || D.img1, alt1: s(h.alt1, 120), img2: imgOk(h.img2) || D.img2, alt2: s(h.alt2, 120), eyebrow: s(h.eyebrow, 80),
+      title: list(s(h.title, 200).split('\n'), 4, 40).join('\n') || D.title, text: s(h.text, 260),
+      btn1: s(h.btn1, 30), link1: link(h.link1, D.link1), btn2: s(h.btn2, 30), link2: link(h.link2, D.link2),
+      cardTitle: s(h.cardTitle, 40), cardText: s(h.cardText, 90), cardBtn: s(h.cardBtn, 30), cardLink: link(h.cardLink, D.cardLink) };
+  };
   const next = {
     aboutText: !b.aboutText ? cur.aboutText : { ...CT.ABOUT_TEXT_DEFAULTS, ...CT.cleanAbout(b.aboutText) },
     policies: !b.policies ? cur.policies : CT.cleanPolicies(b.policies),
     site: !b.site ? cur.site : { ...CT.SITE_DEFAULTS, ...CT.cleanSite(b.site) },
     contact: !b.contact ? cur.contact : { ...CONTACT_DEFAULTS, ...contactClean(b.contact) },
     quote: !b.quote ? cur.quote : { title: s(b.quote.title, 80) || QUOTE_DEFAULTS.title, intro: s(b.quote.intro, 300) || QUOTE_DEFAULTS.intro, note: s(b.quote.note, 200) || QUOTE_DEFAULTS.note },
-    hero: !b.hero ? cur.hero : { slides: heroSlides(b.hero.slides) },
+    hero: !b.hero ? cur.hero : heroClean(b.hero),
     about: !b.about ? cur.about : { img1: img(ab.img1, cur.about.img1), img2: img(ab.img2, cur.about.img2), img3: img(ab.img3, cur.about.img3) },
     theme: b.theme ? { light: th('light'), dark: th('dark') } : cur.theme,
     store: !b.store ? cur.store : { name: s(st.name, 60) || cur.store.name, phone: s(st.phone, 40), email: s(st.email, 120), address: s(st.address, 250), whatsapp: s(st.whatsapp, 20).replace(/\D/g, ''),
@@ -122,7 +135,7 @@ async function saveSettings(b) {
   await col.add(next, 'store'); cache = null;
   return getSettings();
 }
-const masked = (st) => { const j = st.payments.jazzcash; return { ...st, themeDefaults: THEME_DEFAULTS, contactDefaults: CONTACT_DEFAULTS, aboutTextDefaults: CT.ABOUT_TEXT_DEFAULTS, policyDefaults: CT.POLICY_DEFAULTS, siteDefaults: CT.SITE_DEFAULTS, icons: CT.ICONS, payments: { ...st.payments, jazzcash: { ...j, password: '', salt: '', hasPassword: !!j.password, hasSalt: !!j.salt } }, production: PROD() }; };
+const masked = (st) => { const j = st.payments.jazzcash; return { ...st, themeDefaults: THEME_DEFAULTS, heroDefaults: HERO_DEFAULTS, contactDefaults: CONTACT_DEFAULTS, aboutTextDefaults: CT.ABOUT_TEXT_DEFAULTS, policyDefaults: CT.POLICY_DEFAULTS, siteDefaults: CT.SITE_DEFAULTS, icons: CT.ICONS, payments: { ...st.payments, jazzcash: { ...j, password: '', salt: '', hasPassword: !!j.password, hasSalt: !!j.salt } }, production: PROD() }; };
 
 function directReady(j) {
   if (!j.enabled || j.mode !== 'direct') return false;
@@ -147,4 +160,4 @@ async function publicConfig() {
   const c = { ...st.store, about: st.about, aboutText: st.aboutText, site: st.site, contact: st.contact, quote: st.quote, currency: 'PKR', payments: methods(st) };
   return st.store.freeShippingOver > 0 ? c : CT.dropFree(c);
 }
-module.exports = { THEME_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig };
+module.exports = { THEME_DEFAULTS, HERO_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig };

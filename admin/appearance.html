@@ -77,72 +77,41 @@ abSave.onclick = async () => {
   abSave.disabled = false;
 };
 
-// ---- Home page slider (hero) ----
-const HDEF = [
-  { img: 'img/hero/s1.webp', imgM: 'img/hero/s1-m.webp', eyebrow: 'ZamZam Collections · New Collection', title: 'Wear Your Style.', titleEm: 'Own Every Moment.', text: 'Premium watches for men and women — delivered across Pakistan with Cash on Delivery.', btn1: 'Explore Collection', link1: '#catalog', btn2: 'Our Story', link2: '#about' },
-  { img: 'img/hero/s2.webp', imgM: 'img/hero/s2-m.webp', eyebrow: 'Modern Collection 2026', title: 'Sharper. Sleeker.', titleEm: 'Made for You.', text: 'Modern designs for every day and every occasion — look sharp from your wrist.', btn1: 'Shop Watches', link1: '#catalog', btn2: 'Need Help?', link2: '#contact' },
-  { img: 'img/hero/s3.webp', imgM: 'img/hero/s3-m.webp', eyebrow: 'Classic Chronographs', title: 'Classic Looks', titleEm: 'That Never Fade.', text: 'Bold designs made to turn heads — free delivery on orders over Rs. 5,000.', btn1: 'Explore Collection', link1: '#catalog', btn2: 'Our Story', link2: '#about' },
-];
-const hsrc = (v) => (v ? (/^https?:/i.test(v) ? v : '/' + v.replace(/^\/+/, '')) : '');
-let HS = ((S.hero && S.hero.slides) || []).map((x) => ({ ...x }));
-const usingDefault = !HS.length; if (usingDefault) HS = HDEF.map((x) => ({ ...x }));
-const hFiles = {};                                   // `${index}:img` / `${index}:imgM` -> File waiting to be uploaded
+// ---- Home page: first section (hero) ----
+const HD = S.heroDefaults, H = { ...S.hero }, hFiles = {};
+const HP = [['img1', 'alt1', 'Large photo', 'Best size 1200 × 1100 px, with the product in the middle'], ['img2', 'alt2', 'Small photo', 'Tall photo. Best size 700 × 900 px']];
+const hSrc = (v) => (/^https?:/i.test(v) ? v : '/' + v.replace(/^\/+/, ''));
+const hIn = (k, label, max) => `<div class="field" style="margin:0 0 .7rem"><label for="h_${k}">${label}</label><input id="h_${k}" data-h="${k}" maxlength="${max}"></div>`;
+const hTwo = (x) => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 .7rem">${x}</div>`;
 const hBox = document.createElement('div');
-const fld = (i, k, label, ph, max) => `<div class="field" style="margin:0 0 .7rem"><label>${label}</label><input data-hs="${i}" data-k="${k}" value="${Admin.esc(HS[i][k] || '')}" placeholder="${ph || ''}" maxlength="${max}"></div>`;
-const hdraw = () => {
-  hBox.innerHTML = `<div class="card" style="max-width:980px;margin-top:1.2rem"><h3>Home page slider</h3>
-  <p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The big pictures at the top of the home page. Change the photo and text of each slide, add new slides (up to 8), reorder or delete them. Desktop photo: wide, 1920 × 1080 px. Mobile photo (optional): tall, 900 × 1200 px. Keep the left side of the photo plain so the text is easy to read.${usingDefault ? ' <b>Right now the built-in slides are showing.</b>' : ''}</p>
-  ${HS.map((x, i) => `<div style="border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:1rem;margin-bottom:1rem;background:#fff">
-   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem"><b>Slide ${i + 1}</b><span style="display:flex;gap:.4rem">
-     <button type="button" class="btn btn-ghost btn-sm" data-hm="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑ Up</button><button type="button" class="btn btn-ghost btn-sm" data-hm="down" data-i="${i}" ${i === HS.length - 1 ? 'disabled' : ''}>↓ Down</button><button type="button" class="btn btn-danger btn-sm" data-hm="del" data-i="${i}" ${HS.length < 2 ? 'disabled' : ''}>Delete</button></span></div>
-   <div style="display:grid;grid-template-columns:minmax(220px,1.2fr) 1.6fr;gap:1.2rem;align-items:start">
-    <div>
-     <div class="field" style="margin:0 0 .7rem"><label>Desktop photo (wide)</label><div style="aspect-ratio:16/9;border:1px solid var(--line,#e5e5e5);border-radius:8px;overflow:hidden;background:#111;margin-bottom:.4rem"><img id="hp_${i}_img" src="${hsrc(x.img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><input type="file" accept="image/*" data-hf="${i}:img" style="padding:.45rem"></div>
-     <div class="field" style="margin:0"><label>Mobile photo (tall, optional)</label><div style="display:flex;gap:.6rem;align-items:flex-start"><div style="width:84px;aspect-ratio:3/4;border:1px solid var(--line,#e5e5e5);border-radius:8px;overflow:hidden;background:#111;flex:none"><img id="hp_${i}_imgM" src="${hsrc(x.imgM || x.img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><div style="flex:1"><input type="file" accept="image/*" data-hf="${i}:imgM" style="padding:.45rem"><small style="color:var(--muted);display:block;margin-top:.3rem">If you skip this, the desktop photo is used on phones.</small></div></div></div>
-    </div>
-    <div>${fld(i, 'eyebrow', 'Small line above the heading', 'Modern Collection 2026', 80)}
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">${fld(i, 'title', 'Heading (line 1)', 'Sharper. Sleeker.', 80)}${fld(i, 'titleEm', 'Heading (line 2, gold)', 'Made for You.', 80)}</div>
-     <div class="field" style="margin:0 0 .7rem"><label>Short text</label><textarea data-hs="${i}" data-k="text" rows="2" maxlength="220" style="min-height:70px">${Admin.esc(x.text || '')}</textarea></div>
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">${fld(i, 'btn1', 'Button 1 text', 'Shop Watches', 30)}${fld(i, 'link1', 'Button 1 link', '#catalog', 200)}${fld(i, 'btn2', 'Button 2 text (leave empty to hide)', 'Our Story', 30)}${fld(i, 'link2', 'Button 2 link', '#about', 200)}</div>
-     <small style="color:var(--muted)">Links: <b>#catalog</b> (watches), <b>#about</b>, <b>#contact</b>, a product like <b>/product/5</b>, or a full https:// address.</small>
-    </div></div></div>`).join('')}
-  <div class="actions-end" style="justify-content:flex-start;gap:.8rem;flex-wrap:wrap"><button type="button" class="btn btn-ghost" id="hAdd" ${HS.length >= 8 ? 'disabled' : ''}><i class="fas fa-plus"></i> Add slide</button><button type="button" class="btn btn-primary" id="hSave"><i class="fas fa-save"></i> Save slider</button><button type="button" class="btn btn-ghost" id="hReset">Use built-in slides</button></div></div>`;
+hBox.innerHTML = `<div class="card" style="max-width:980px;margin-top:1.2rem"><h3>Home page: first section</h3>
+ <p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The photos and words at the top of the home page. Big photos are made smaller automatically. An empty button or card is not shown.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.4rem;align-items:start">
+  <div>${HP.map(([k, alt, t, h]) => `<div class="field" style="margin:0 0 .6rem"><label for="h_${k}">${t}</label><div style="aspect-ratio:${k === 'img1' ? '12/11' : '7/9'};max-width:${k === 'img1' ? '100%' : '190px'};border:1px solid var(--line,#e5e5e5);border-radius:8px;overflow:hidden;background:#f1f1f1;margin-bottom:.5rem"><img id="hp_${k}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+    <input type="file" id="h_${k}" accept="image/*" data-hf="${k}" style="padding:.5rem"><small style="color:var(--muted);display:block;margin:.3rem 0">${h}</small></div>${hIn(alt, 'What is in this photo? (for Google and blind visitors)', 120)}`).join('')}</div>
+  <div>${hIn('eyebrow', 'Small line above the heading', 80)}
+   <div class="field" style="margin:0 0 .7rem"><label for="h_title">Heading (up to 4 lines, each on its own row)</label><textarea id="h_title" data-h="title" rows="3" maxlength="160"></textarea><small style="color:var(--muted);display:block;margin-top:.3rem">Short lines of about 12 letters look best. Longer lines get smaller letters.</small></div>
+   <div class="field" style="margin:0 0 .7rem"><label for="h_text">Text</label><textarea id="h_text" data-h="text" rows="3" maxlength="260"></textarea></div>
+   ${hTwo(hIn('btn1', 'Button 1 text', 30) + hIn('link1', 'Button 1 link', 200) + hIn('btn2', 'Button 2 text', 30) + hIn('link2', 'Button 2 link', 200))}
+   ${hTwo(hIn('cardTitle', 'Card heading', 40) + hIn('cardText', 'Card text', 90) + hIn('cardBtn', 'Card link text', 30) + hIn('cardLink', 'Card link', 200))}
+   <small style="color:var(--muted)">Links: <b>whatsapp</b> opens a chat with your store number, <b>#catalog</b> goes to the products, <b>/request-quote</b>, <b>/manufacturing</b>, a product like <b>/product/5</b>, or a full https:// address.</small>
+  </div></div>
+ <div class="actions-end" style="justify-content:flex-start;gap:.8rem;margin-top:1.2rem"><button type="button" class="btn btn-primary" id="hSave"><i class="fas fa-save"></i> Save first section</button><button type="button" class="btn btn-ghost" id="hReset">Reset to original</button></div></div>`;
+page.appendChild(hBox);
+const hFill = () => { hBox.querySelectorAll('[data-h]').forEach((el) => { el.value = H[el.dataset.h]; }); HP.forEach(([k]) => { document.getElementById('hp_' + k).src = hSrc(H[k]); }); };
+hFill();
+hBox.addEventListener('change', (e) => { const k = e.target.dataset.hf, f = k && e.target.files[0]; if (!f) return; hFiles[k] = f; document.getElementById('hp_' + k).src = URL.createObjectURL(f); });
+hReset.onclick = () => { Object.assign(H, HD); HP.forEach(([k]) => { delete hFiles[k]; document.getElementById('h_' + k).value = ''; }); hFill(); Admin.toast('Original photos and words loaded — press Save to apply'); };
+hSave.onclick = async () => {
+  hSave.disabled = true;
+  try {
+    hBox.querySelectorAll('[data-h]').forEach((el) => { H[el.dataset.h] = el.value; });
+    for (const [k] of HP) if (hFiles[k]) { H[k] = await uploadPhoto(hFiles[k], k === 'img1' ? 1400 : 900); delete hFiles[k]; }
+    Object.assign(H, (await Admin.api('/settings', { method: 'PUT', body: { hero: H } })).settings.hero); hFill();
+    Admin.toast('Saved — live on the home page now');
+  } catch (x) { Admin.toast(x.message, true); }
+  hSave.disabled = false;
 };
-const hTake = () => { hBox.querySelectorAll('[data-hs]').forEach((el) => { HS[+el.dataset.hs][el.dataset.k] = el.value; }); };   // keep typed text when the list is redrawn
-hdraw(); page.appendChild(hBox);
-hBox.addEventListener('change', (e) => {
-  const f = e.target.dataset.hf; if (!f || !e.target.files[0]) return; const [i, k] = f.split(':'); hFiles[f] = e.target.files[0];
-  const u = URL.createObjectURL(e.target.files[0]); document.getElementById(`hp_${i}_${k}`).src = u; if (k === 'img' && !HS[i].imgM && !hFiles[`${i}:imgM`]) document.getElementById(`hp_${i}_imgM`).src = u;
-});
-hBox.addEventListener('click', async (e) => {
-  const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.hm) {
-    hTake(); const i = +t.dataset.i, m = t.dataset.hm;
-    const swap = (a, b) => { [HS[a], HS[b]] = [HS[b], HS[a]]; ['img', 'imgM'].forEach((k) => { const x = hFiles[`${a}:${k}`], y = hFiles[`${b}:${k}`]; delete hFiles[`${a}:${k}`]; delete hFiles[`${b}:${k}`]; if (x) hFiles[`${b}:${k}`] = x; if (y) hFiles[`${a}:${k}`] = y; }); };
-    if (m === 'up' && i > 0) swap(i, i - 1);
-    if (m === 'down' && i < HS.length - 1) swap(i, i + 1);
-    if (m === 'del' && HS.length > 1) { HS.splice(i, 1); Object.keys(hFiles).forEach((k) => delete hFiles[k]); }
-    hdraw(); return;
-  }
-  if (t.id === 'hAdd') { hTake(); if (HS.length < 8) HS.push({ img: '', imgM: '', eyebrow: '', title: '', titleEm: '', text: '', btn1: 'Shop Watches', link1: '#catalog', btn2: '', link2: '#about' }); hdraw(); return; }
-  if (t.id === 'hReset') {
-    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Press again to confirm'; return; }
-    t.disabled = true; try { await Admin.api('/settings', { method: 'PUT', body: { hero: { slides: [] } } }); HS = HDEF.map((x) => ({ ...x })); Object.keys(hFiles).forEach((k) => delete hFiles[k]); hdraw(); Admin.toast('Built-in slides are showing on the store again'); } catch (x) { Admin.toast(x.message, true); }
-    return;
-  }
-  if (t.id === 'hSave') {
-    hTake(); t.disabled = true;
-    try {
-      for (let i = 0; i < HS.length; i++) {
-        for (const k of ['img', 'imgM']) { const f = hFiles[`${i}:${k}`]; if (f) { HS[i][k] = await uploadPhoto(f, k === 'img' ? 1920 : 1000); delete hFiles[`${i}:${k}`]; } }
-        if (!HS[i].img) throw new Error(`Slide ${i + 1}: choose a desktop photo`);
-      }
-      await Admin.api('/settings', { method: 'PUT', body: { hero: { slides: HS } } });
-      Admin.toast('Slider saved — live on the home page now');
-    } catch (x) { Admin.toast(x.message, true); }
-    t.disabled = false;
-  }
-});
 sync();
 })();
 </script></body></html>
