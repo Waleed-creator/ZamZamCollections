@@ -20,6 +20,7 @@
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --head: "Poppins", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --nav-h: 72px;
+  --top-h: 0px;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   /* legacy vars used by JS-injected styles */
   --primary-color: var(--ink);
@@ -43,7 +44,6 @@ body {
   background: var(--bg);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  padding-top: var(--nav-h);
 }
 img {
   max-width: 100%;
@@ -66,14 +66,69 @@ button {
   outline-offset: 2px;
 }
 
-/* ---------- Navbar ---------- */
-.navbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--nav-h);
+/* ---------- Top bar + navbar ---------- */
+/* the header sticks with the top bar scrolled out of view, so only the navbar stays */
+body > header {
+  position: sticky;
+  top: calc(-1 * var(--top-h));
   z-index: 100;
+}
+.topbar {
+  display: none;
+  height: var(--top-h);
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+  background: #14110f;
+  color: #f3efe9;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.tb-side {
+  display: flex;
+  align-items: center;
+}
+.tb-side span + span {
+  margin-left: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+  line-height: 1;
+}
+.tb-contact {
+  gap: 1.1rem;
+}
+.tb-contact a {
+  line-height: var(--top-h);
+  transition: color 0.2s;
+}
+.tb-contact a:hover {
+  color: var(--accent);
+}
+/* tablets, laptops and computers; phones (also when turned sideways) do not show it */
+@media (min-width: 768px) and (min-height: 480px) {
+  :root {
+    --top-h: 36px;
+  }
+  .topbar {
+    display: flex;
+  }
+}
+@media (max-width: 1023px) {
+  .tb-side span:nth-child(3) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .topbar {
+    font-size: 0.8rem;
+  }
+}
+.navbar {
+  position: relative;
+  height: var(--nav-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -168,7 +223,7 @@ button {
 /* ---------- Hero ---------- */
 .hero {
   position: relative;
-  height: calc(100vh - var(--nav-h));
+  height: calc(100vh - var(--nav-h) - var(--top-h));
   min-height: 460px;
   max-height: 760px;
   overflow: hidden;

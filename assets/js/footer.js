@@ -104,5 +104,9 @@
     if (ow && wa) { ow.href = 'https://wa.me/' + wa; ow.hidden = false; }
     if (oc && (wa || c.phone)) { oc.href = 'tel:+' + (wa || String(c.phone).replace(/\D/g, '')); oc.hidden = false; }
     if (om && c.email) { om.href = 'mailto:' + c.email; om.hidden = false; }
+    // top bar above the header
+    var tw = document.querySelector('.tb-wa'), tm = document.querySelector('.tb-mail');
+    if (tw && wa) { tw.href = 'https://wa.me/' + wa; tw.textContent = 'WhatsApp ' + (String(c.phone || '').replace(/\D/g, '').replace(/^0/, '92') === wa ? c.phone : '+' + wa); tw.hidden = false; }
+    if (tm && c.email) { tm.href = 'mailto:' + c.email; tm.textContent = c.email; tm.hidden = false; }
   }).catch(function () { /* the built-in footer stays */ });
 })();
