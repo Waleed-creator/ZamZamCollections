@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | About Us</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/img/brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"><style>@media(max-width:760px){.rowg{grid-template-columns:1fr !important}}</style></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+const page = await Admin.init('about', 'About Us', 'The words in the About Us section of the home page. The 3 photos are in Appearance.');
+const E = Admin.esc;
+const field = (label, inner, hint) => `<div class="field" style="margin:0 0 .8rem"><label>${label}</label>${inner}${hint ? `<small style="color:var(--muted);display:block;margin-top:.25rem">${hint}</small>` : ''}</div>`;
+const btn = (cls, attrs, text) => `<button type="button" class="btn ${cls} btn-sm" ${attrs}>${text}</button>`;
+const nice = (n) => n.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const iconSel = (attrs, cur, icons) => `<select ${attrs}>${icons.map((v) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${nice(v)}</option>`).join('')}</select>`;
+const { settings: S } = await Admin.api('/settings');
+const DEF = S.aboutTextDefaults, ICONS = S.icons;
+let A = JSON.parse(JSON.stringify(S.aboutText));
+const TEXTS = [
+  ['title', 'Section title', 'About Us', 40], ['chipLabel', 'Small badge under the photos', 'Watch Models', 30],
+  ['heading', 'Heading (plain part)', 'Watches for every wrist,', 80], ['headingEm', 'Heading (italic part)', 'delivered across Pakistan.', 80],
+  ['btn1', 'First button text', 'Explore Collection', 30], ['link1', 'First button link', '#catalog', 200],
+  ['btn2', 'WhatsApp button text', 'Chat on WhatsApp', 30], ['founderName', 'Signature name', 'Your name', 40], ['founderRole', 'Signature title', 'Founder', 40],
+];
+const draw = () => {
+  page.innerHTML = `<div style="max-width:980px">
+  <div class="card" style="margin-bottom:1rem"><h3>Texts</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">Write <b>{free}</b> anywhere to show your free-delivery amount from Settings automatically. Empty first button, WhatsApp button or signature name hides it.</p>
+    <div class="rowg" style="display:grid;grid-template-columns:1fr 1fr;gap:0 1.2rem">${TEXTS.map(([k, l, ph, m]) => field(l, `<input data-t="${k}" value="${E(A[k] || '')}" placeholder="${E(ph)}" maxlength="${m}">`)).join('')}</div>
+    ${field('First paragraph', `<textarea data-t="text1" rows="3" maxlength="400" style="min-height:80px">${E(A.text1 || '')}</textarea>`)}
+    ${field('Second paragraph (optional)', `<textarea data-t="text2" rows="2" maxlength="300" style="min-height:60px">${E(A.text2 || '')}</textarea>`)}</div>
+
+  <div class="card" style="margin-bottom:1rem"><h3>Feature cards</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The small cards with an icon (up to 4).</p>
+    ${A.feats.map((x, i) => `<div class="rowg" style="display:grid;grid-template-columns:170px 1fr 1.6fr auto;gap:.6rem;align-items:end;margin-bottom:.5rem">
+      ${field('Icon', iconSel(`data-f="${i}" data-k="icon"`, x.icon, ICONS))}${field('Title', `<input data-f="${i}" data-k="title" value="${E(x.title)}" maxlength="40">`)}${field('Text', `<input data-f="${i}" data-k="text" value="${E(x.text)}" maxlength="90">`)}
+      <div style="margin-bottom:.8rem">${btn('btn-danger', `data-fdel="${i}"`, 'Delete')}</div></div>`).join('')}
+    <div>${btn('btn-ghost', 'id="fAdd" ' + (A.feats.length >= 4 ? 'disabled' : ''), '<i class="fas fa-plus"></i> Add card')}</div></div>
+
+  <div class="card" style="margin-bottom:1rem"><h3>Number cards</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The 4 cards at the bottom (up to 4). Write <b>{count}</b> as the number to show how many watches your store has right now, updated automatically.</p>
+    ${A.stats.map((x, i) => `<div class="rowg" style="display:grid;grid-template-columns:170px 110px 1fr 1.5fr auto;gap:.6rem;align-items:end;margin-bottom:.5rem">
+      ${field('Icon', iconSel(`data-s="${i}" data-k="icon"`, x.icon, ICONS))}${field('Number', `<input data-s="${i}" data-k="num" value="${E(x.num)}" maxlength="12">`)}${field('Label', `<input data-s="${i}" data-k="label" value="${E(x.label)}" maxlength="30">`)}${field('Small text', `<input data-s="${i}" data-k="text" value="${E(x.text)}" maxlength="70">`)}
+      <div style="margin-bottom:.8rem">${btn('btn-danger', `data-sdel="${i}"`, 'Delete')}</div></div>`).join('')}
+    <div>${btn('btn-ghost', 'id="sAdd" ' + (A.stats.length >= 4 ? 'disabled' : ''), '<i class="fas fa-plus"></i> Add card')}</div></div>
+
+  <div class="actions-end" style="justify-content:flex-start;gap:.8rem;flex-wrap:wrap"><button type="button" class="btn btn-primary" id="aSave"><i class="fas fa-save"></i> Save changes</button><button type="button" class="btn btn-ghost" id="aReset">Use original texts</button><a class="btn btn-ghost" href="/#about" target="_blank">View on store</a></div>
+  <p style="margin-top:1rem;color:var(--muted);font-size:.85rem">The 3 photos are changed in <a href="/admin/appearance" style="color:var(--accent-dark,#8f6f3e);font-weight:600">Appearance</a>. Changes go live straight away.</p></div>`;
+};
+const take = () => {
+  page.querySelectorAll('[data-t]').forEach((el) => { A[el.dataset.t] = el.value; });
+  page.querySelectorAll('[data-f]').forEach((el) => { A.feats[+el.dataset.f][el.dataset.k] = el.value; });
+  page.querySelectorAll('[data-s]').forEach((el) => { A.stats[+el.dataset.s][el.dataset.k] = el.value; });
+};
+draw();
+page.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fdel !== undefined) { take(); A.feats.splice(+b.dataset.fdel, 1); return draw(); }
+  if (b.dataset.sdel !== undefined) { take(); A.stats.splice(+b.dataset.sdel, 1); return draw(); }
+  if (b.id === 'fAdd') { take(); if (A.feats.length < 4) A.feats.push({ icon: 'star', title: '', text: '' }); return draw(); }
+  if (b.id === 'sAdd') { take(); if (A.stats.length < 4) A.stats.push({ icon: 'star', num: '', label: '', text: '' }); return draw(); }
+  if (b.id === 'aReset') {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to confirm'; return; }
+    A = JSON.parse(JSON.stringify(DEF)); draw(); Admin.toast('Original texts loaded. Press Save changes to apply'); return;
+  }
+  if (b.id === 'aSave') {
+    take(); b.disabled = true;
+    try {
+      const out = { ...A }; ['title', 'heading', 'text1', 'link1', 'chipLabel'].forEach((k) => { if (!String(out[k] || '').trim()) out[k] = DEF[k]; });
+      const r = await Admin.api('/settings', { method: 'PUT', body: { aboutText: out } });
+      A = JSON.parse(JSON.stringify(r.settings.aboutText)); draw(); Admin.toast('Saved. Live on the store now');
+    } catch (x) { Admin.toast(x.message, true); }
+    b.disabled = false;
+  }
+});
+})();
+</script></body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Contact &amp; FAQ</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/img/brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+const page = await Admin.init('contact', 'Contact & FAQ', 'Everything shown in the Contact Us section of the home page. Email, phone, address, hours and social links are in Settings.');
+const E = Admin.esc;
+const { settings: S } = await Admin.api('/settings');
+const DEF = S.contactDefaults;
+let C = JSON.parse(JSON.stringify(S.contact));
+const ICONS = [['track', 'Track / search'], ['ship', 'Delivery truck'], ['pay', 'Payment card'], ['help', 'Help'], ['return', 'Return arrow'], ['gift', 'Gift']];
+const TEXTS = [
+  ['intro', 'Intro under the title', 'Short line under "Contact Us"', 260],
+  ['getTitle', 'Dark card heading', 'Get in Touch', 60], ['getText', 'Dark card text', 'We are open 24/7. Reach us any way you like.', 200], ['followText', 'Follow us line', 'Follow us for new arrivals, offers & updates', 120],
+  ['formTitle', 'Form heading', 'Send us a message', 60], ['formText', 'Form text', "Fill in the form and we'll get back to you by email.", 200], ['replyNote', 'Reply time note under the button', 'We usually reply within 24 hours.', 120],
+  ['faqTitle', 'FAQ heading', 'Frequently asked questions', 80], ['faqText', 'FAQ text', 'Short text next to the questions', 260],
+  ['helpTitle', 'Help card heading', 'Still need help?', 60], ['helpText', 'Help card text', 'Chat with us on WhatsApp for a quick reply.', 160], ['helpBtn', 'Help card button', 'Chat on WhatsApp', 40],
+];
+const field = (label, inner, hint) => `<div class="field" style="margin:0 0 .8rem"><label>${label}</label>${inner}${hint ? `<small style="color:var(--muted);display:block;margin-top:.25rem">${hint}</small>` : ''}</div>`;
+const btn = (cls, attrs, text) => `<button type="button" class="btn ${cls} btn-sm" ${attrs}>${text}</button>`;
+
+const draw = () => {
+  page.innerHTML = `<div style="max-width:980px">
+  <div class="card" style="margin-bottom:1rem"><h3>Texts</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">Change the words in the Contact Us section. Leave a box empty to use the original text.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 1.2rem">${TEXTS.map(([k, l, ph, m]) => field(l, `<input data-t="${k}" value="${E(C[k] || '')}" placeholder="${E(ph)}" maxlength="${m}">`)).join('')}</div></div>
+
+  <div class="card" style="margin-bottom:1rem"><h3>Quick help cards</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The small link cards at the top (up to 4). Links: <b>/track</b>, <b>/policies#shipping</b>, <b>/policies#payments</b>, <b>#catalog</b>, a product like <b>/product/5</b>, or a full https:// address.</p>
+    ${C.quick.map((x, i) => `<div style="display:grid;grid-template-columns:150px 1fr 1.2fr 1fr auto;gap:.6rem;align-items:end;margin-bottom:.7rem">
+      ${field('Icon', `<select data-q="${i}" data-k="icon">${ICONS.map(([v, n]) => `<option value="${v}" ${x.icon === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
+      ${field('Title', `<input data-q="${i}" data-k="title" value="${E(x.title)}" maxlength="40">`)}${field('Small text', `<input data-q="${i}" data-k="sub" value="${E(x.sub)}" maxlength="70">`)}${field('Link', `<input data-q="${i}" data-k="link" value="${E(x.link)}" maxlength="200">`)}
+      <div style="margin-bottom:.8rem">${btn('btn-danger', `data-qdel="${i}"`, 'Delete')}</div></div>`).join('')}
+    <div style="margin-top:.4rem">${btn('btn-ghost', 'id="qAdd" ' + (C.quick.length >= 4 ? 'disabled' : ''), '<i class="fas fa-plus"></i> Add card')}</div></div>
+
+  <div class="card" style="margin-bottom:1rem"><h3>Message topics</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The choices in the "Topic" box of the message form. One topic per line (up to 10).</p>
+    <textarea data-topics rows="6" style="min-height:130px;width:100%;max-width:420px;padding:.8rem 1rem;font:inherit;border:1px solid var(--line,#e5e5e5);border-radius:10px">${E((C.topics || []).join('\n'))}</textarea></div>
+
+  <div class="card" style="margin-bottom:1rem"><h3>Frequently asked questions</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">Add, change, reorder or delete questions (up to 15). In an answer, write <b>{free}</b> to show your free-delivery amount from Settings automatically.</p>
+    ${C.faq.map((x, i) => `<div style="border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:1rem;margin-bottom:.8rem;background:#fff">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><b>Question ${i + 1}</b><span style="display:flex;gap:.4rem">${btn('btn-ghost', `data-fm="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}`, '↑ Up')}${btn('btn-ghost', `data-fm="down" data-i="${i}" ${i === C.faq.length - 1 ? 'disabled' : ''}`, '↓ Down')}${btn('btn-danger', `data-fm="del" data-i="${i}"`, 'Delete')}</span></div>
+      ${field('Question', `<input data-f="${i}" data-k="q" value="${E(x.q)}" maxlength="160">`)}${field('Answer', `<textarea data-f="${i}" data-k="a" rows="3" maxlength="900" style="min-height:90px">${E(x.a)}</textarea>`)}</div>`).join('')}
+    <div style="margin-top:.4rem">${btn('btn-ghost', 'id="fAdd" ' + (C.faq.length >= 15 ? 'disabled' : ''), '<i class="fas fa-plus"></i> Add question')}</div></div>
+
+  <div class="actions-end" style="justify-content:flex-start;gap:.8rem;flex-wrap:wrap"><button type="button" class="btn btn-primary" id="cSave"><i class="fas fa-save"></i> Save changes</button><button type="button" class="btn btn-ghost" id="cReset">Use original texts</button></div>
+  <p style="margin-top:1rem;color:var(--muted);font-size:.85rem">Email, phone, address, hours, WhatsApp and social links are changed in <a href="/admin/settings" style="color:var(--accent-dark,#8f6f3e);font-weight:600">Settings</a>. Changes here go live on the home page straight away.</p></div>`;
+};
+const take = () => {   // keep what was typed before a list is redrawn
+  page.querySelectorAll('[data-t]').forEach((el) => { C[el.dataset.t] = el.value; });
+  page.querySelectorAll('[data-q]').forEach((el) => { C.quick[+el.dataset.q][el.dataset.k] = el.value; });
+  page.querySelectorAll('[data-f]').forEach((el) => { C.faq[+el.dataset.f][el.dataset.k] = el.value; });
+  const t = page.querySelector('[data-topics]'); if (t) C.topics = t.value.split('\n').map((x) => x.trim()).filter(Boolean);
+};
+draw();
+page.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.qdel !== undefined) { take(); C.quick.splice(+b.dataset.qdel, 1); return draw(); }
+  if (b.id === 'qAdd') { take(); if (C.quick.length < 4) C.quick.push({ icon: 'help', title: '', sub: '', link: '#contact' }); return draw(); }
+  if (b.id === 'fAdd') { take(); if (C.faq.length < 15) C.faq.push({ q: '', a: '' }); return draw(); }
+  if (b.dataset.fm) {
+    take(); const i = +b.dataset.i, m = b.dataset.fm, f = C.faq;
+    if (m === 'up' && i > 0) [f[i], f[i - 1]] = [f[i - 1], f[i]];
+    if (m === 'down' && i < f.length - 1) [f[i], f[i + 1]] = [f[i + 1], f[i]];
+    if (m === 'del') f.splice(i, 1);
+    return draw();
+  }
+  if (b.id === 'cReset') {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to confirm'; return; }
+    C = JSON.parse(JSON.stringify(DEF)); draw(); Admin.toast('Original texts loaded. Press Save changes to apply'); return;
+  }
+  if (b.id === 'cSave') {
+    take(); b.disabled = true;
+    try {
+      const out = { ...C }; ['intro', 'getTitle', 'getText', 'followText', 'formTitle', 'formText', 'replyNote', 'faqTitle', 'faqText', 'helpTitle', 'helpText', 'helpBtn'].forEach((k) => { if (!String(out[k] || '').trim()) out[k] = DEF[k]; });
+      if (!out.topics.length) out.topics = DEF.topics;
+      const r = await Admin.api('/settings', { method: 'PUT', body: { contact: out } });
+      C = JSON.parse(JSON.stringify(r.settings.contact)); draw();
+      Admin.toast('Saved. Live on the store now');
+    } catch (x) { Admin.toast(x.message, true); }
+    b.disabled = false;
+  }
+});
+})();
+</script></body></html>

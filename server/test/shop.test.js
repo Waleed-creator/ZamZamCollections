@@ -1,0 +1,130 @@
+// Starts the real server on a temporary local database (never Firebase, never e-mail) and checks orders, stock, coupons and sign-in.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+
+const PORT = 3900 + Math.floor(Math.random() * 90), API = `http://localhost:${PORT}/api`;
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zzc-test-'));
+let server, log = '', admin, ip = 0;
+
+// every call comes from its own address, so the order limit does not get in the way (it has its own test)
+async function call(method, url, body, { token, from = `10.0.${ip >> 8}.${ip++ & 255}` } = {}) {
+  const r = await fetch(API + url, { method, headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': from, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body && JSON.stringify(body) });
+  return { status: r.status, ...(await r.json().catch(() => ({}))) };
+}
+const asAdmin = (method, url, body) => call(method, url, body, { token: admin });
+const customer = { name: 'Test', email: 'test@example.com', phone: '03001234567', address: 'Street 1', city: 'Lahore' };
+const order = (productId, qty = 1, x = {}, opt) => call('POST', '/orders', { customer, items: [{ productId, qty, color: x.color }], paymentMethod: x.pay || 'cod', couponCode: x.coupon, payer: x.payer }, opt);
+const watch = async (b) => (await asAdmin('POST', '/products', { name: 'Watch', price: 1000, category: 'men', ...b })).product.id;
+const product = async (id) => (await call('GET', '/products/' + id)).product;
+const setOrder = (id, b) => asAdmin('PUT', '/orders/' + id, b);
+const coupon = async (code) => (await asAdmin('GET', '/coupons')).coupons.find((c) => c.code === code);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wallet = { pay: 'jazzcash', payer: { mobile: '03001234560', cnic: '123456' } };      // simulated wallet: a number ending in 0 is declined after 4 seconds
+const settle = async (o) => { await sleep(4300); return call('GET', `/orders/${o.order.id}/pay-status?token=${o.payment.token}`); };
+
+before(async () => {
+  server = spawn(process.execPath, ['-r', path.join(__dirname, 'slow-db.js'), path.join(__dirname, '..', 'src', 'index.js')], { env: {
+    PATH: process.env.PATH, PORT, DB_FILE: path.join(dir, 'db.json'), JWT_SECRET: 'test', ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'test-admin', SITE_URL: '',
+    FIREBASE_SERVICE_ACCOUNT: '', FIREBASE_PROJECT_ID: '', SMTP_HOST: '' } });      // empty values win over the real .env
+  server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
+  for (let i = 0; i < 100 && !log.includes('running on'); i++) await sleep(100);
+  assert.match(log, /storage: local-file/, log);
+  admin = (await call('POST', '/auth/login', { email: 'admin@example.com', password: 'test-admin' })).token;
+  await asAdmin('PUT', '/settings', { payments: { jazzcash: { enabled: true, mode: 'direct', env: 'mock' } } });
+});
+after(() => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+
+test('the last watch is sold only once', async () => {
+  const id = await watch({ stock: 1 });
+  const all = await Promise.all([1, 2, 3, 4, 5].map(() => order(id)));
+  assert.equal(all.filter((r) => r.status === 201).length, 1);
+  assert.equal((await product(id)).stock, 0);
+});
+test('a watch listed twice in one cart cannot pass the stock check', async () => {
+  const id = await watch({ stock: 5 });
+  const r = await call('POST', '/orders', { customer, items: [{ productId: id, qty: 4, color: 'a' }, { productId: id, qty: 4, color: 'b' }], paymentMethod: 'cod' });
+  assert.equal(r.status, 400); assert.equal((await product(id)).stock, 5);
+});
+test('a one-use coupon works once, and a failed order does not use it up', async () => {
+  await asAdmin('POST', '/coupons', { code: 'ONCE', type: 'percent', value: 50, maxUses: 1 });
+  const id = await watch({ stock: 9 });
+  assert.equal((await order(id, 50, { coupon: 'ONCE' })).status, 400);
+  assert.equal((await coupon('ONCE')).used, 0);
+  const all = await Promise.all([1, 2, 3, 4].map(() => order(id, 1, { coupon: 'ONCE' })));
+  assert.equal(all.filter((r) => r.status === 201).length, 1);
+  assert.equal((await product(id)).stock, 8);
+});
+test('cancel gives stock back, re-opening takes it again', async () => {
+  const id = await watch({ stock: 10 }), o = (await order(id, 4)).order;
+  await setOrder(o.id, { status: 'cancelled' }); assert.equal((await product(id)).stock, 10);
+  await setOrder(o.id, { status: 'cancelled' }); assert.equal((await product(id)).stock, 10);
+  await setOrder(o.id, { status: 'processing' }); assert.equal((await product(id)).stock, 6);
+  await setOrder(o.id, { status: 'cancelled' }); await asAdmin('PUT', '/products/' + id, { stock: 2 });
+  const r = await setOrder(o.id, { status: 'pending' });
+  assert.equal(r.status, 400); assert.match(r.error, /Only 2 left/);
+});
+test('declined wallet payment: the colour and the coupon come back', async () => {
+  await asAdmin('POST', '/coupons', { code: 'WALLET', type: 'fixed', value: 100, maxUses: 1 });
+  const id = await watch({ colors: [{ name: 'Black', stock: 5 }, { name: 'Gold', stock: 5 }] });
+  const o = await order(id, 2, { ...wallet, color: 'Black', coupon: 'WALLET' });
+  assert.equal((await product(id)).colors[0].stock, 3); assert.equal((await coupon('WALLET')).used, 1);
+  assert.equal((await settle(o)).state, 'failed');
+  const p = await product(id);
+  assert.deepEqual([p.stock, p.colors[0].stock, p.colors[1].stock], [10, 5, 5]); assert.equal((await coupon('WALLET')).used, 0);
+});
+test('order cancelled while the wallet payment is open: stock comes back once', async () => {
+  const id = await watch({ stock: 10 }), o = await order(id, 3, wallet);
+  await setOrder(o.order.id, { status: 'cancelled' });
+  await settle(o); assert.equal((await product(id)).stock, 10);
+});
+test('delivery charge: 0 = never free, otherwise free from the amount', async () => {
+  const id = await watch({ stock: 50 }), store = (await asAdmin('GET', '/settings')).settings.store;
+  assert.equal((await order(id, 1)).order.shipping, 250); assert.equal((await order(id, 5)).order.shipping, 0);
+  assert.match(JSON.stringify(await call('GET', '/config')), /\{free\}/);
+  await asAdmin('PUT', '/settings', { store: { ...store, freeShippingOver: 0 } });
+  assert.equal((await order(id, 5)).order.shipping, 250);
+  const cfg = await call('GET', '/config');
+  assert.doesNotMatch(JSON.stringify(cfg), /\{free\}/); assert.equal(cfg.site.marquee.length, 4);
+  await asAdmin('PUT', '/settings', { store });
+});
+test('admin order update: tracking ships it, delivery marks COD as paid', async () => {
+  const o = (await order(await watch({ stock: 5 }))).order;
+  await setOrder(o.id, { status: 'processing' });
+  assert.equal((await setOrder(o.id, { tracking: { courier: 'TCS', number: '123' } })).order.status, 'shipped');
+  const done = (await setOrder(o.id, { status: 'delivered' })).order;
+  assert.equal(done.paymentStatus, 'paid'); assert.equal(done.history.length, 4);
+  assert.equal((await setOrder('nope', { status: 'delivered' })).status, 404);
+});
+test('orders and coupon guesses are limited per connection', async () => {
+  const id = await watch({ stock: 99 }), from = '203.0.113.9';
+  const o = []; for (let i = 0; i < 22; i++) o.push((await order(id, 1, {}, { from })).status);
+  assert.deepEqual([o.filter((s) => s === 201).length, o.at(-1)], [20, 429]);
+  const c = await Promise.all([...Array(32)].map(() => call('POST', '/coupons/validate', { code: 'GUESS', subtotal: 1 }, { from })));
+  assert.equal(c.filter((r) => r.status === 429).length, 2);
+});
+test('a password reset signs out older sessions', async () => {
+  const email = 'user@example.com';
+  await call('POST', '/auth/register', { name: 'User', email, password: 'first-pass' });
+  const { token } = await call('POST', '/auth/login', { email, password: 'first-pass' });
+  assert.equal((await call('GET', '/auth/me', null, { token })).status, 200);
+  assert.equal((await call('GET', '/orders', null, { token })).status, 403);
+  await sleep(1100);
+  await call('POST', '/auth/forgot', { email }); await sleep(200);
+  const link = decodeURIComponent(log.match(/reset-password\?token=(\S+)/)[1]);
+  assert.equal((await call('POST', '/auth/reset', { token: link, password: 'second-pass' })).status, 200);
+  assert.equal((await call('GET', '/auth/me', null, { token })).status, 401);
+  assert.equal((await call('POST', '/auth/reset', { token: link, password: 'third-pass' })).status, 400);
+  const again = await call('POST', '/auth/login', { email, password: 'second-pass' });
+  assert.equal((await call('GET', '/auth/me', null, { token: again.token })).status, 200);
+});
+test('admin lists and public pages answer; private files do not', async () => {
+  assert.equal((await asAdmin('GET', '/orders')).more, false);
+  assert.equal((await call('GET', '/orders')).status, 401);
+  await call('POST', '/contact', { name: 'A', email: 'a@example.com', message: 'Hi' });
+  assert.equal((await asAdmin('GET', '/messages/unread')).count, 1);
+  assert.equal((await asAdmin('GET', '/stats')).status, 200);
+  for (const p of ['/', '/product/5', '/policies', '/checkout', '/track', '/sitemap.xml', '/theme.css', '/admin/orders']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 200, p);
+  for (const p of ['/.env', '/server/.env', '/server/src/db.js', '/product/99999']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 404, p);
+});

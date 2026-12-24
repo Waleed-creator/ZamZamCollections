@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <link
+    rel="preload"
+    href="/assets/fonts/inter-latin-wght-normal.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  />
+  <link
+    rel="preload"
+    href="/assets/fonts/poppins-latin-600-normal.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  />
+  <script type="speculationrules">
+    {
+      "prefetch": [
+        {
+          "where": {
+            "and": [
+              { "href_matches": "/*" },
+              {
+                "not": {
+                  "href_matches": [
+                    "/api/*",
+                    "/admin/*",
+                    "/media/*",
+                    "/uploads/*",
+                    "/assets/*",
+                    "/img/*"
+                  ]
+                }
+              }
+            ]
+          },
+          "eagerness": "moderate"
+        }
+      ]
+    }
+  </script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--SEO-->
+    <meta name="theme-color" content="#14110f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="icon"
+      href="/img/brand/favicon-32.png"
+      type="image/png"
+      sizes="32x32"
+    />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png" />
+    <script>
+      try {
+        var t =
+          localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme:dark)").matches
+            ? "dark"
+            : "light");
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/assets/css/fonts.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/dark-mode.css" />
+    <link rel="stylesheet" href="/assets/css/review-media.css" />
+    <link rel="stylesheet" href="/theme.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="navbar">
+        <div class="nav-left">
+          <a href="/" class="logo" aria-label="ZamZam Collections — home"
+            ><span class="logo-mark"></span></a
+          >
+        </div>
+        <div class="nav-links">
+          <a href="/#mens-collection">Men</a
+          ><a href="/#ladies-collection">Ladies</a
+          ><a href="/#new-arrivals">New</a
+          ><a href="/#best-sellers">Best Sellers</a
+          ><a href="/#contact">Contact</a>
+        </div>
+        <div class="nav-right">
+          <button
+            class="nav-button"
+            id="themeBtn"
+            aria-label="Toggle dark mode"
+          >
+            <i class="fas fa-moon"></i>
+          </button>
+          <a class="nav-button" href="/#cart" aria-label="Cart"
+            ><i class="fas fa-shopping-cart"></i
+            ><span class="badge" id="cartCount">0</span></a
+          >
+        </div>
+      </nav>
+    </header>
+    <main class="pp">
+      <nav class="pp-crumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a> <span>/</span> <span id="crumbCat"></span>
+        <span>/</span> <span id="crumbName"></span>
+      </nav>
+      <div id="pp-root"><p class="empty-note">Loading…</p></div>
+      <section class="pp-reviews" id="reviews" hidden>
+        <h2 class="section-title">Customer Reviews</h2>
+        <div class="pp-rv-grid">
+          <div id="rvSummary"></div>
+          <div>
+            <div id="rvForm"></div>
+            <div id="rvList"></div>
+          </div>
+        </div>
+      </section>
+      <section class="pp-related" id="related" hidden>
+        <h2 class="section-title">You may also like</h2>
+        <div class="product-grid" id="relatedGrid"></div>
+      </section>
+    </main>
+    <div class="toast-pp" id="toastPP"></div>
+    <script src="/assets/js/footer.js"></script>
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/review-media.js"></script>
+    <script src="/assets/js/product.js"></script>
+  </body>
+</html>

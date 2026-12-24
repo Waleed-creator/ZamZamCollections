@@ -1,0 +1,199 @@
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const compression = require('compression');
+const QRCode = require('qrcode');
+const path = require('path');
+const db = require('./db');
+const fs = require('fs');
+const seed = require('./seed');
+const { env } = require('./config');
+const { themeCss } = require('./theme');
+const redirects = require('./redirects');
+const { getSettings } = require('./settings');
+const CT = require('./content');
+
+const safe = (fn) => (req, res, next) => fn(req, res, next).catch(next);      // a database error answers with an error instead of leaving the visitor waiting
+const ROOT = path.join(__dirname, '..', '..');           // the website folder
+const app = express();
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(compression());
+app.use(cors());
+app.use(express.json({ limit: '400kb' }));
+
+app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts, try again later' } }));
+app.use('/api/contact', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, message: { error: 'Too many messages, try again later' } }));
+app.use('/api/subscribe', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, message: { error: 'Too many attempts, try again later' } }));
+app.use('/api/track', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { error: 'Too many attempts, try again later' } }));
+app.post('/api/orders', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: { error: 'Too many orders from this connection. Please try again in a few minutes or contact us on WhatsApp.' } }));
+app.post('/api/coupons/validate', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { error: 'Too many attempts, try again later' } }));
+app.use('/api/visit', rateLimit({ windowMs: 60 * 1000, limit: 60, message: { error: 'Slow down' } }));
+app.use('/api', require('./routes'));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+// Short links created in Admin -> Short links (e.g. /eid-sale -> /product/5)
+app.use(async (req, res, next) => {
+  if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.length < 2 || redirects.isReserved(req.path)) return next();
+  try { const r = await redirects.match(req.path); if (r) return res.redirect(r.type || 301, r.to); } catch { /* fall through */ }
+  next();
+});
+
+// Colours chosen in Admin -> Appearance
+app.get('/theme.css', safe(async (_q, res) => { res.type('text/css').set('Cache-Control', 'no-cache').send(await themeCss()); }));
+
+// Clean addresses: /checkout instead of /checkout.html, /admin/orders instead of /admin/orders.html
+const ADMIN_PAGES = ['dashboard', 'orders', 'products', 'categories', 'customers', 'coupons', 'reviews', 'messages', 'subscribers', 'appearance', 'contact', 'about', 'policies', 'site', 'links', 'settings'];
+app.get(/^\/admin\/([a-z-]+)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/admin/' : '/admin/' + req.params[0]));
+app.get('/admin/:page', (req, res, next) => (ADMIN_PAGES.includes(req.params.page) ? res.sendFile(path.join(ROOT, 'admin', req.params.page + '.html')) : next()));
+app.get(/^\/(index|policies|checkout|orders|wishlist|track|reset-password)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : '/' + req.params[0]));
+
+// Serve ONLY the public website folders (never /server, so .env and keys stay private)
+['admin', 'assets', 'img', 'uploads'].forEach((d) => app.use('/' + d, express.static(path.join(ROOT, d), { maxAge: d === 'admin' ? 0 : d === 'assets' ? '10m' : '7d' })));
+const siteUrl = () => (env('SITE_URL') || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '');
+const page = (f) => (_req, res) => res.sendFile(path.join(ROOT, f));
+const indexTpl = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const policiesTpl = fs.readFileSync(path.join(ROOT, 'policies.html'), 'utf8');
+// Search-engine title and description edited in Admin -> Site & Footer (only when they differ from the built-in ones)
+const seoHtml = (h, site) => {
+  if (site && site.seoTitle && site.seoTitle !== CT.SITE_DEFAULTS.seoTitle) {
+    const t = esc(site.seoTitle);
+    h = h.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${t}</title>`)
+      .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, (_m, a, b) => a + t + b).replace(/(<meta\s+name="twitter:title"\s+content=")[^"]*(")/, (_m, a, b) => a + t + b);
+  }
+  if (site && site.seoDesc && site.seoDesc !== CT.SITE_DEFAULTS.seoDesc) {
+    const d = esc(site.seoDesc);
+    h = h.replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, (_m, a, b) => a + d + b).replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, (_m, a, b) => a + d + b);
+  }
+  return h;
+};
+// Loading screen (Admin -> Site & Footer): the line under the logo, and optional own logos for light and dark mode
+const loaderHtml = (h, site) => {
+  if (!site) return h;
+  if (typeof site.loaderText === 'string' && site.loaderText !== CT.SITE_DEFAULTS.loaderText) h = h.replace(/(<div class="loader-sub">)[^<]*(<\/div>)/, (_m, a, b) => a + esc(site.loaderText) + b);
+  const url = (u) => { const t = String(u || ''); return /^https?:/i.test(t) ? t : '/' + t.replace(/^\/+/, ''); };
+  const one = (sel, u) => `${sel}{background:url("${encodeURI(url(u))}") center/contain no-repeat;-webkit-mask:none;mask:none;aspect-ratio:1}`;
+  let css = '';
+  if (site.loaderLogoLight) css += one('html .loader-emblem', site.loaderLogoLight);
+  if (site.loaderLogoDark) css += one('html[data-theme="dark"] .loader-emblem', site.loaderLogoDark);
+  return css ? h.replace('</head>', () => `<style id="loaderCss">${css}</style></head>`) : h;
+};
+const gsc = () => (env('GOOGLE_SITE_VERIFICATION') ? `<meta name="google-site-verification" content="${env('GOOGLE_SITE_VERIFICATION').replace(/[^\w-]/g, '')}" />` : '');   // Google Search Console
+// Home page slider: the slides chosen in Admin -> Appearance (the built-in slides in index.html are used when none are saved)
+const heroHtml = async () => {
+  try {
+    const sl = (await getSettings()).hero?.slides;
+    if (!sl || !sl.length) return null;
+    const url = (u) => (/^https?:/i.test(u) ? u : '/' + String(u).replace(/^\/+/, ''));
+    return sl.map((x, i) => {
+      const alt = esc([x.title, x.titleEm].filter(Boolean).join(' ') || x.eyebrow || 'ZamZam Collections watches');
+      const btn = (t, l, c) => (t ? `<a href="${esc(l)}" class="btn ${c}">${esc(t)}</a>` : '');
+      const cta = btn(x.btn1, x.link1, 'btn-primary') + btn(x.btn2, x.link2, 'btn-ghost');
+      return `<div class="hero-slide${i ? '' : ' active'}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${sl.length}"><picture>${x.imgM ? `<source media="(max-width:700px)" srcset="${esc(url(x.imgM))}" />` : ''}<img src="${esc(url(x.img))}" alt="${alt}" width="1920" height="1080" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} /></picture><div class="hero-content">${x.eyebrow ? `<span class="hero-eyebrow">${esc(x.eyebrow)}</span>` : ''}${x.title || x.titleEm ? `<h2>${esc(x.title)}${x.titleEm ? `${x.title ? '<br />' : ''}<em>${esc(x.titleEm)}</em>` : ''}</h2>` : ''}${x.text ? `<p>${esc(x.text)}</p>` : ''}${cta ? `<div class="hero-cta">${cta}</div>` : ''}</div></div>`;
+    }).join('');
+  } catch { return null; }                                 // fall back to the built-in slides
+};
+app.get('/', async (_q, res) => {
+  let list = '';                                         // plain product links for search engines / no-JS visitors (the page replaces this with the full catalogue)
+  try {
+    const ps = (await db.col('products').all()).filter((p) => p.active !== false).slice(0, 80);
+    list = '<noscript><ul>' + ps.map((p) => `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a> &mdash; Rs. ${Number(p.price || 0).toLocaleString('en-PK')}</li>`).join('') + '</ul></noscript>';
+  } catch { /* page still works without it */ }
+  const hero = await heroHtml();
+  let html = indexTpl;
+  if (hero) html = html.replace(/<!--HERO-START-->[\s\S]*?<!--HERO-END-->/, () => hero);
+  try { const site = (await getSettings()).site; html = loaderHtml(seoHtml(html, site), site); } catch { /* built-in title and description stay */ }
+  res.type('html').send(html.replace(/__SITE_URL__/g, siteUrl()).replace('<!--GSC-->', gsc()).replace('<!--CATALOG-->', list));
+});
+app.get('/policies', async (_q, res) => {          // the Policies page; wording comes from Admin -> Policies once it has been saved there
+  try {
+    const st = await getSettings();
+    if (st.policies && st.policies.sections.length) {
+      const m = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-PK');
+      const body = CT.renderPolicies(st.store.freeShippingOver > 0 ? st.policies : CT.dropFree(st.policies), { free: m(st.store.freeShippingOver), fee: m(st.store.shippingFee), email: st.store.email, phone: st.store.phone, wa: String(st.store.whatsapp || '').replace(/\D/g, '') });
+      return res.type('html').send(policiesTpl.replace(/<!--POL-START-->[\s\S]*?<!--POL-END-->/, () => body));
+    }
+  } catch { /* fall back to the built-in page */ }
+  res.type('html').send(policiesTpl);
+});
+app.get('/checkout', page('checkout.html'));
+app.get('/orders', page('orders.html'));
+app.get('/wishlist', page('wishlist.html'));
+app.get('/track', page('track.html'));
+app.get('/reset-password', page('reset-password.html'));
+app.get('/favicon.svg', page('favicon.svg'));
+app.get('/favicon.ico', page('img/brand/favicon.ico'));
+
+// Product photos saved in the database. Kept in memory after the first request so Firestore is not read again and again.
+const mediaCache = new Map(); let mediaBytes = 0;
+app.get('/media/:id', async (req, res) => {
+  let m = mediaCache.get(req.params.id);
+  if (!m) {
+    const doc = await db.col('images').get(req.params.id).catch(() => null);
+    if (!doc) return res.status(404).end();
+    m = { type: doc.type, buf: Buffer.from(doc.data, 'base64') };
+    mediaCache.set(req.params.id, m); mediaBytes += m.buf.length;
+    while (mediaBytes > 50 * 1024 * 1024) { const k = mediaCache.keys().next().value; mediaBytes -= mediaCache.get(k).buf.length; mediaCache.delete(k); }
+  }
+  res.set({ 'Content-Type': m.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }).send(m.buf);
+});
+// QR code that opens the website (printed on order slips). Always points to the store's own address.
+let qrSvg = null;
+app.get('/qr.svg', async (_q, res) => {
+  qrSvg = qrSvg || await QRCode.toString(siteUrl() + '/', { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } });
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(qrSvg);
+});
+app.get('/robots.txt', (_q, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /checkout\nDisallow: /orders\nDisallow: /wishlist\nDisallow: /reset-password\nSitemap: ${siteUrl()}/sitemap.xml\n`));
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const skuOf = (p) => (p.sku && !/noda/i.test(p.sku) ? p.sku : 'ZZC-' + String(p.id).replace(/\D/g, '').padStart(3, '0'));
+const abs = (img) => (/^https?:/.test(img) ? img : `${siteUrl()}/${encodeURI(String(img || '').replace(/^\//, ''))}`);
+
+app.get('/sitemap.xml', safe(async (_q, res) => {
+  const list = (await db.col('products').all()).filter((p) => p.active !== false);
+  const u = (loc, pr, ch, last) => `<url><loc>${esc(loc)}</loc>${last ? `<lastmod>${esc(String(last).slice(0, 10))}</lastmod>` : ''}<changefreq>${ch}</changefreq><priority>${pr}</priority></url>`;
+  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
+}));
+
+// Product page: server fills in title/description/social preview/structured data so Google and WhatsApp can read it
+const productTpl = fs.readFileSync(path.join(ROOT, 'product.html'), 'utf8');
+app.get('/product/:id', safe(async (req, res) => {
+  const p = await db.col('products').get(req.params.id);
+  if (!p || p.active === false) return res.status(404).type('html').send(productTpl.replace('<!--SEO-->', '<title>Product not found | ZamZam Collections</title><meta name="robots" content="noindex">'));
+  const brandName = env('SITE_NAME', 'ZamZam Collections');
+  const sale = p.comparePrice > p.price ? ` Now Rs. ${p.price.toLocaleString('en-PK')} (was Rs. ${p.comparePrice.toLocaleString('en-PK')}).` : '';
+  const desc = esc(`${p.description || `${p.name} — premium watch from ${brandName}.`}${sale} Cash on Delivery across Pakistan.`.slice(0, 158));
+  const url = `${siteUrl()}/product/${p.id}`;
+  const rv = (await db.col('reviews').where('productId', p.id)).filter((x) => x.status !== 'pending');   // reviews waiting for approval are not counted
+  const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: [abs(p.image), ...(p.colors || []).map((c) => c.image && abs(c.image)).filter(Boolean)].slice(0, 6), description: p.description || `${p.name} watch`, sku: skuOf(p), mpn: skuOf(p),
+    brand: { '@type': 'Brand', name: brandName }, ...(p.colors?.length ? { color: p.colors.map((c) => c.name).join(', ') } : {}),
+    ...(rv.length ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Math.round(rv.reduce((t, x) => t + x.rating, 0) / rv.length * 10) / 10, reviewCount: rv.length } } : {}),
+    offers: { '@type': 'Offer', url, priceCurrency: 'PKR', price: p.price, priceValidUntil: new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10), itemCondition: 'https://schema.org/NewCondition',
+      availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'Organization', name: brandName },
+      shippingDetails: { '@type': 'OfferShippingDetails', shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PK' } } } };
+  const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl() + '/' }, { '@type': 'ListItem', position: 2, name: p.name, item: url }] };
+  const seo = `<title>${esc(p.name)} Price in Pakistan | Buy Smart Watch | ${esc(brandName)}</title><meta name="description" content="${desc}">
+<link rel="canonical" href="${url}"><meta property="og:type" content="product"><meta property="og:site_name" content="${esc(brandName)}"><meta property="og:title" content="${esc(p.name)} — Rs. ${p.price.toLocaleString('en-PK')}">
+<meta property="og:description" content="${desc}"><meta property="og:image" content="${esc(abs(p.image))}"><meta property="og:url" content="${url}">
+<meta property="product:price:amount" content="${p.price}"><meta property="product:price:currency" content="PKR"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script><script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g, '\\u003c')}</script><script>window.PRODUCT_ID=${JSON.stringify(p.id)};</script>`;
+  res.type('html').send(productTpl.replace('<!--SEO-->', seo));
+}));
+
+// JSON errors (e.g. oversized uploads) instead of HTML pages
+app.use((err, _req, res, _next) => {
+  const status = err.code === 'LIMIT_FILE_SIZE' ? 400 : err.status || 500;
+  res.status(status).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Image must be under 4 MB' : status === 500 ? 'Server error' : 'Invalid request' });
+});
+
+const PORT = process.env.PORT || 3000;
+const pay = require('./payments');
+process.on('unhandledRejection', (e) => console.error('Background error:', e && e.message ? e.message : e));   // e.g. database quota: log it, keep the site running
+seed().catch((e) => console.error('Start-up check skipped:', e.message)).then(() => app.listen(PORT, () => {
+  setInterval(() => pay.sweep(), 2 * 60 * 1000);                  // settle wallet payments the customer never came back to
+  console.log(`\nZamZam Collections running on http://localhost:${PORT}   (storage: ${db.mode})`);
+  console.log(`Admin panel:   http://localhost:${PORT}/admin/\n`);
+}));

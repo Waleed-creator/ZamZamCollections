@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ZamZam Admin | Short links</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/assets/css/fonts.css" />
+    <link rel="stylesheet" href="/admin/assets/css/admin.css" />
+  </head>
+  <body>
+    <script src="/admin/assets/js/admin.js"></script>
+    <script>
+      (async () => {
+        const page = await Admin.init(
+          "links",
+          "Short links",
+          "Clean, shareable addresses that send visitors to any page — for ads, WhatsApp and social media.",
+          '<button class="btn btn-primary" id="add"><i class="fas fa-plus"></i> New short link</button>',
+        );
+        const E = Admin.esc;
+        let list = [],
+          editId = null;
+        const origin = location.origin;
+        page.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th>Short link</th><th>Sends visitors to</th><th>Type</th><th>Visits</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="modal" id="md"><form class="modal-box" id="lf"><h2><span id="mt">New short link</span><button type="button" onclick="md.classList.remove('open')">&times;</button></h2>
+ <div class="field"><label>Short link</label><div style="display:flex;align-items:center;gap:.4rem"><span style="color:var(--muted);font-size:.85rem;white-space:nowrap">${E(origin)}/</span><input id="f_from" required maxlength="80" placeholder="eid-sale" style="text-transform:lowercase"></div><small style="color:var(--muted)">Letters, numbers, - and _ only</small></div>
+ <div class="field"><label>Send visitors to</label><input id="f_to" required placeholder="/product/5   or   /#cat-men   or   https://..." ><small style="color:var(--muted)">A page of your store (like /product/5, /checkout, /policies) or a full https:// address</small></div>
+ <div class="field"><label>Type</label><select id="f_type"><option value="301">Permanent (301) — best for a link you will keep</option><option value="302">Temporary (302) — best for a sale or campaign</option></select></div>
+ <div class="field"><label><input type="checkbox" id="f_act" checked style="width:auto"> Active</label></div>
+ <div class="actions-end"><button type="button" class="btn btn-ghost" onclick="md.classList.remove('open')">Cancel</button><button class="btn btn-primary">Save short link</button></div></form></div>`;
+        const draw = () => {
+          tb.innerHTML = list.length
+            ? list
+                .map(
+                  (r) =>
+                    `<tr><td><b>${E(origin + r.from)}</b> <button class="btn btn-ghost btn-sm" data-c="${E(origin + r.from)}">Copy</button></td><td style="max-width:280px;word-break:break-all">${E(r.to)}</td><td>${r.type === 302 ? "Temporary" : "Permanent"}</td><td>${r.hits || 0}</td><td><span class="pill ${r.active !== false ? "on" : "off"}">${r.active !== false ? "Active" : "Off"}</span></td><td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-e="${r.id}">Edit</button> <button class="btn btn-danger btn-sm" data-d="${r.id}"><i class="fas fa-trash"></i></button></td></tr>`,
+                )
+                .join("")
+            : '<tr><td colspan="6"><div class="empty"><i class="fas fa-link"></i>No short links yet</div></td></tr>';
+        };
+        const load = async () => {
+          list = (await Admin.api("/redirects")).redirects;
+          draw();
+        };
+        const openForm = (r) => {
+          editId = r?.id || null;
+          mt.textContent = r ? "Edit short link" : "New short link";
+          f_from.value = (r?.from || "").replace(/^\//, "");
+          f_to.value = r?.to || "";
+          f_type.value = r?.type || 301;
+          f_act.checked = r ? r.active !== false : true;
+          md.classList.add("open");
+        };
+        add.onclick = () => openForm(null);
+        tb.onclick = async (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          if (b.dataset.c) {
+            navigator.clipboard?.writeText(b.dataset.c);
+            b.textContent = "Copied ✓";
+            setTimeout(() => (b.textContent = "Copy"), 1400);
+          }
+          if (b.dataset.e) openForm(list.find((r) => r.id === b.dataset.e));
+          if (b.dataset.d && confirm("Delete this short link?")) {
+            await Admin.api("/redirects/" + b.dataset.d, { method: "DELETE" });
+            Admin.toast("Short link deleted");
+            load();
+          }
+        };
+        lf.onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await Admin.api(editId ? "/redirects/" + editId : "/redirects", {
+              method: editId ? "PUT" : "POST",
+              body: {
+                from: f_from.value,
+                to: f_to.value,
+                type: f_type.value,
+                active: f_act.checked,
+              },
+            });
+            md.classList.remove("open");
+            Admin.toast("Short link saved");
+            load();
+          } catch (x) {
+            Admin.toast(x.message, true);
+          }
+        };
+        md.onclick = (e) => {
+          if (e.target === md) md.classList.remove("open");
+        };
+        load();
+      })();
+    </script>
+  </body>
+</html>

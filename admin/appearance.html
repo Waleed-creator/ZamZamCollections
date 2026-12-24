@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Appearance</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/img/brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('appearance', 'Appearance', 'Choose the colours of your store. Light mode and dark mode are set separately.');
+const { settings: S } = await Admin.api('/settings');
+const D = S.themeDefaults; const cur = JSON.parse(JSON.stringify(S.theme));
+const FIELDS = [['accent', 'Accent (buttons, prices, highlights)'], ['bg', 'Page background'], ['surface', 'Cards and panels'], ['ink', 'Text and dark buttons']];
+const toRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const toHex = (a) => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, w) => { const x = toRgb(a), y = toRgb(b); return toHex(x.map((v, i) => v * (1 - w) + y[i] * w)); };
+const panel = (m, title) => `<div class="card" style="margin-bottom:1rem"><h3>${title}</h3><div class="grid" style="grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start">
+  <div>${FIELDS.map(([k, label]) => `<div class="field"><label>${label}</label><div style="display:flex;gap:.6rem"><input type="color" data-m="${m}" data-k="${k}" value="${cur[m][k]}" style="width:54px;height:42px;padding:2px;cursor:pointer"><input type="text" data-m="${m}" data-t="${k}" value="${cur[m][k]}" maxlength="7" style="font-family:monospace"></div></div>`).join('')}</div>
+  <div id="pv_${m}"></div></div></div>`;
+page.innerHTML = `<form id="af" style="max-width:980px">${panel('light', '☀️ Light mode')}${panel('dark', '🌙 Dark mode')}
+ <div class="actions-end" style="justify-content:flex-start;gap:.8rem"><button class="btn btn-primary" id="save"><i class="fas fa-save"></i> Save colours</button><button class="btn btn-ghost" type="button" id="reset">Reset to original colours</button></div>
+ <p style="margin-top:1rem;color:var(--muted);font-size:.85rem">Changes appear on every page of the store (home, product, checkout, orders, wishlist). Customers may need to refresh the page once.</p></form>`;
+const preview = (m) => {
+  const t = cur[m], dark = m === 'dark', accentDark = dark ? mix(t.accent, '#ffffff', .2) : mix(t.accent, '#000000', .22), line = mix(t.bg, t.ink, .1), muted = mix(t.ink, t.bg, .5);
+  document.getElementById('pv_' + m).innerHTML = `<div style="background:${t.bg};color:${t.ink};border:1px solid ${line};border-radius:14px;padding:14px;font-family:var(--font)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="letter-spacing:.25em;font-family:var(--head)">ZamZam</b><span style="font-size:.7rem;color:${muted}">MEN · LADIES · NEW</span></div>
+    <div style="background:${t.surface};border:1px solid ${line};border-radius:14px;padding:12px"><div style="height:70px;border-radius:10px;background:${mix(t.bg, t.ink, .06)};margin-bottom:10px"></div>
+      <b style="font-size:.9rem">Alpine Ultra</b><div style="color:${accentDark};font-weight:600;margin:2px 0 10px;font-family:var(--head)">Rs. 31,200</div>
+      <div style="display:flex;gap:8px"><span style="flex:1;text-align:center;padding:8px;border-radius:10px;background:${t.ink};color:${t.bg};font-size:.75rem;font-weight:600">Add to Cart</span><span style="flex:1;text-align:center;padding:8px;border-radius:10px;background:${t.accent};color:#fff;font-size:.75rem;font-weight:600">Buy Now</span></div></div></div>`;
+};
+const sync = () => { preview('light'); preview('dark'); };
+page.addEventListener('input', (e) => {
+  const m = e.target.dataset.m; if (!m) return;
+  if (e.target.dataset.k) { cur[m][e.target.dataset.k] = e.target.value; page.querySelector(`[data-m="${m}"][data-t="${e.target.dataset.k}"]`).value = e.target.value; }
+  else if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) { cur[m][e.target.dataset.t] = e.target.value.toLowerCase(); page.querySelector(`[data-m="${m}"][data-k="${e.target.dataset.t}"]`).value = e.target.value.toLowerCase(); }
+  sync();
+});
+reset.onclick = () => { ['light', 'dark'].forEach(m => FIELDS.forEach(([k]) => { cur[m][k] = D[m][k]; page.querySelector(`[data-m="${m}"][data-k="${k}"]`).value = D[m][k]; page.querySelector(`[data-m="${m}"][data-t="${k}"]`).value = D[m][k]; })); sync(); Admin.toast('Original colours loaded — press Save to apply'); };
+af.onsubmit = async (e) => { e.preventDefault(); save.disabled = true; try { await Admin.api('/settings', { method: 'PUT', body: { theme: cur } }); Admin.toast('Colours saved — live on the store now'); } catch (x) { Admin.toast(x.message, true); } save.disabled = false; };
+
+// Photos are resized in the browser before upload so any normal photo fits the server limit
+const shrink = async (file, maxW) => {
+  try {
+    const bmp = await createImageBitmap(file); const k = Math.min(1, maxW / bmp.width);
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    let q = .86, blob;
+    do { blob = await new Promise((r) => c.toBlob(r, 'image/webp', q)); q -= .08; } while (blob && blob.size > 640 * 1024 && q > .3);
+    return blob ? new File([blob], 'photo.webp', { type: 'image/webp' }) : file;
+  } catch { return file; }
+};
+const uploadPhoto = async (file, maxW) => { const fd = new FormData(); fd.append('image', await shrink(file, maxW)); return (await Admin.api('/upload', { method: 'POST', form: fd })).url; };
+
+// ---- About Us photos (shown on the home page) ----
+const AB = Object.assign({ img1: '', img2: '', img3: '' }, S.about || {});
+const ABDEF = { img1: '/img/watches/zzc-tank-cuir-brown-leather-10.webp', img2: '/img/watches/zzc-duo-noir-gold-black-12.webp', img3: '/img/watches/zzc-onyx-black-steel-03.webp' };
+const ABSLOTS = [['img1', 'Large photo (left)', 'Tall photo. Best size 800 × 1000 px'], ['img2', 'Photo (right)', 'Tall photo. Best size 600 × 800 px'], ['img3', 'Small photo (bottom)', 'Almost square. Best size 600 × 600 px']];
+const abSrc = (k) => { const v = AB[k]; return v ? (/^https?:/i.test(v) ? v : '/' + v.replace(/^\/+/, '')) : ABDEF[k]; };
+const abFiles = {};
+const abBox = document.createElement('div');
+abBox.innerHTML = `<div class="card" style="max-width:980px;margin-top:1.2rem"><h3>About Us photos</h3>
+ <p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">These 3 photos appear in the About Us section on the home page. Choose a photo and press Save (big photos are made smaller automatically). "Use default" brings back the original photo.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem">${ABSLOTS.map(([k, t, h]) => `<div class="field" style="margin:0"><label>${t}</label>
+   <div style="aspect-ratio:4/5;border:1px solid var(--line,#e5e5e5);border-radius:8px;overflow:hidden;background:#f1f1f1;margin-bottom:.5rem"><img id="abp_${k}" src="${abSrc(k)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+   <input type="file" accept="image/*" data-abf="${k}" style="padding:.5rem"><small style="color:var(--muted);display:block;margin:.3rem 0">${h}</small>
+   <button type="button" class="btn btn-ghost btn-sm" data-abr="${k}">Use default</button></div>`).join('')}</div>
+ <div class="actions-end" style="justify-content:flex-start;margin-top:1.2rem"><button type="button" class="btn btn-primary" id="abSave"><i class="fas fa-save"></i> Save photos</button></div></div>`;
+page.appendChild(abBox);
+abBox.addEventListener('change', (e) => { const k = e.target.dataset.abf; if (!k) return; const f = e.target.files[0]; if (!f) return; abFiles[k] = f; document.getElementById('abp_' + k).src = URL.createObjectURL(f); });
+abBox.addEventListener('click', (e) => { const k = e.target.dataset.abr; if (!k) return; AB[k] = ''; delete abFiles[k]; abBox.querySelector(`[data-abf="${k}"]`).value = ''; document.getElementById('abp_' + k).src = ABDEF[k]; });
+abSave.onclick = async () => {
+  abSave.disabled = true;
+  try {
+    for (const [k] of ABSLOTS) if (abFiles[k]) { AB[k] = await uploadPhoto(abFiles[k], 1200); delete abFiles[k]; }
+    await Admin.api('/settings', { method: 'PUT', body: { about: { img1: AB.img1, img2: AB.img2, img3: AB.img3 } } });
+    Admin.toast('About Us photos saved — live on the store now');
+  } catch (x) { Admin.toast(x.message, true); }
+  abSave.disabled = false;
+};
+
+// ---- Home page slider (hero) ----
+const HDEF = [
+  { img: 'img/hero/s1.webp', imgM: 'img/hero/s1-m.webp', eyebrow: 'ZamZam Collections · New Collection', title: 'Wear Your Style.', titleEm: 'Own Every Moment.', text: 'Premium watches for men and women — delivered across Pakistan with Cash on Delivery.', btn1: 'Explore Collection', link1: '#catalog', btn2: 'Our Story', link2: '#about' },
+  { img: 'img/hero/s2.webp', imgM: 'img/hero/s2-m.webp', eyebrow: 'Modern Collection 2026', title: 'Sharper. Sleeker.', titleEm: 'Made for You.', text: 'Modern designs for every day and every occasion — look sharp from your wrist.', btn1: 'Shop Watches', link1: '#catalog', btn2: 'Need Help?', link2: '#contact' },
+  { img: 'img/hero/s3.webp', imgM: 'img/hero/s3-m.webp', eyebrow: 'Classic Chronographs', title: 'Classic Looks', titleEm: 'That Never Fade.', text: 'Bold designs made to turn heads — free delivery on orders over Rs. 5,000.', btn1: 'Explore Collection', link1: '#catalog', btn2: 'Our Story', link2: '#about' },
+];
+const hsrc = (v) => (v ? (/^https?:/i.test(v) ? v : '/' + v.replace(/^\/+/, '')) : '');
+let HS = ((S.hero && S.hero.slides) || []).map((x) => ({ ...x }));
+const usingDefault = !HS.length; if (usingDefault) HS = HDEF.map((x) => ({ ...x }));
+const hFiles = {};                                   // `${index}:img` / `${index}:imgM` -> File waiting to be uploaded
+const hBox = document.createElement('div');
+const fld = (i, k, label, ph, max) => `<div class="field" style="margin:0 0 .7rem"><label>${label}</label><input data-hs="${i}" data-k="${k}" value="${Admin.esc(HS[i][k] || '')}" placeholder="${ph || ''}" maxlength="${max}"></div>`;
+const hdraw = () => {
+  hBox.innerHTML = `<div class="card" style="max-width:980px;margin-top:1.2rem"><h3>Home page slider</h3>
+  <p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The big pictures at the top of the home page. Change the photo and text of each slide, add new slides (up to 8), reorder or delete them. Desktop photo: wide, 1920 × 1080 px. Mobile photo (optional): tall, 900 × 1200 px. Keep the left side of the photo plain so the text is easy to read.${usingDefault ? ' <b>Right now the built-in slides are showing.</b>' : ''}</p>
+  ${HS.map((x, i) => `<div style="border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:1rem;margin-bottom:1rem;background:#fff">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem"><b>Slide ${i + 1}</b><span style="display:flex;gap:.4rem">
+     <button type="button" class="btn btn-ghost btn-sm" data-hm="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑ Up</button><button type="button" class="btn btn-ghost btn-sm" data-hm="down" data-i="${i}" ${i === HS.length - 1 ? 'disabled' : ''}>↓ Down</button><button type="button" class="btn btn-danger btn-sm" data-hm="del" data-i="${i}" ${HS.length < 2 ? 'disabled' : ''}>Delete</button></span></div>
+   <div style="display:grid;grid-template-columns:minmax(220px,1.2fr) 1.6fr;gap:1.2rem;align-items:start">
+    <div>
+     <div class="field" style="margin:0 0 .7rem"><label>Desktop photo (wide)</label><div style="aspect-ratio:16/9;border:1px solid var(--line,#e5e5e5);border-radius:8px;overflow:hidden;background:#111;margin-bottom:.4rem"><img id="hp_${i}_img" src="${hsrc(x.img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><input type="file" accept="image/*" data-hf="${i}:img" style="padding:.45rem"></div>
+     <div class="field" style="margin:0"><label>Mobile photo (tall, optional)</label><div style="display:flex;gap:.6rem;align-items:flex-start"><div style="width:84px;aspect-ratio:3/4;border:1px solid var(--line,#e5e5e5);border-radius:8px;overflow:hidden;background:#111;flex:none"><img id="hp_${i}_imgM" src="${hsrc(x.imgM || x.img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><div style="flex:1"><input type="file" accept="image/*" data-hf="${i}:imgM" style="padding:.45rem"><small style="color:var(--muted);display:block;margin-top:.3rem">If you skip this, the desktop photo is used on phones.</small></div></div></div>
+    </div>
+    <div>${fld(i, 'eyebrow', 'Small line above the heading', 'Modern Collection 2026', 80)}
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">${fld(i, 'title', 'Heading (line 1)', 'Sharper. Sleeker.', 80)}${fld(i, 'titleEm', 'Heading (line 2, gold)', 'Made for You.', 80)}</div>
+     <div class="field" style="margin:0 0 .7rem"><label>Short text</label><textarea data-hs="${i}" data-k="text" rows="2" maxlength="220" style="min-height:70px">${Admin.esc(x.text || '')}</textarea></div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">${fld(i, 'btn1', 'Button 1 text', 'Shop Watches', 30)}${fld(i, 'link1', 'Button 1 link', '#catalog', 200)}${fld(i, 'btn2', 'Button 2 text (leave empty to hide)', 'Our Story', 30)}${fld(i, 'link2', 'Button 2 link', '#about', 200)}</div>
+     <small style="color:var(--muted)">Links: <b>#catalog</b> (watches), <b>#about</b>, <b>#contact</b>, a product like <b>/product/5</b>, or a full https:// address.</small>
+    </div></div></div>`).join('')}
+  <div class="actions-end" style="justify-content:flex-start;gap:.8rem;flex-wrap:wrap"><button type="button" class="btn btn-ghost" id="hAdd" ${HS.length >= 8 ? 'disabled' : ''}><i class="fas fa-plus"></i> Add slide</button><button type="button" class="btn btn-primary" id="hSave"><i class="fas fa-save"></i> Save slider</button><button type="button" class="btn btn-ghost" id="hReset">Use built-in slides</button></div></div>`;
+};
+const hTake = () => { hBox.querySelectorAll('[data-hs]').forEach((el) => { HS[+el.dataset.hs][el.dataset.k] = el.value; }); };   // keep typed text when the list is redrawn
+hdraw(); page.appendChild(hBox);
+hBox.addEventListener('change', (e) => {
+  const f = e.target.dataset.hf; if (!f || !e.target.files[0]) return; const [i, k] = f.split(':'); hFiles[f] = e.target.files[0];
+  const u = URL.createObjectURL(e.target.files[0]); document.getElementById(`hp_${i}_${k}`).src = u; if (k === 'img' && !HS[i].imgM && !hFiles[`${i}:imgM`]) document.getElementById(`hp_${i}_imgM`).src = u;
+});
+hBox.addEventListener('click', async (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.hm) {
+    hTake(); const i = +t.dataset.i, m = t.dataset.hm;
+    const swap = (a, b) => { [HS[a], HS[b]] = [HS[b], HS[a]]; ['img', 'imgM'].forEach((k) => { const x = hFiles[`${a}:${k}`], y = hFiles[`${b}:${k}`]; delete hFiles[`${a}:${k}`]; delete hFiles[`${b}:${k}`]; if (x) hFiles[`${b}:${k}`] = x; if (y) hFiles[`${a}:${k}`] = y; }); };
+    if (m === 'up' && i > 0) swap(i, i - 1);
+    if (m === 'down' && i < HS.length - 1) swap(i, i + 1);
+    if (m === 'del' && HS.length > 1) { HS.splice(i, 1); Object.keys(hFiles).forEach((k) => delete hFiles[k]); }
+    hdraw(); return;
+  }
+  if (t.id === 'hAdd') { hTake(); if (HS.length < 8) HS.push({ img: '', imgM: '', eyebrow: '', title: '', titleEm: '', text: '', btn1: 'Shop Watches', link1: '#catalog', btn2: '', link2: '#about' }); hdraw(); return; }
+  if (t.id === 'hReset') {
+    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Press again to confirm'; return; }
+    t.disabled = true; try { await Admin.api('/settings', { method: 'PUT', body: { hero: { slides: [] } } }); HS = HDEF.map((x) => ({ ...x })); Object.keys(hFiles).forEach((k) => delete hFiles[k]); hdraw(); Admin.toast('Built-in slides are showing on the store again'); } catch (x) { Admin.toast(x.message, true); }
+    return;
+  }
+  if (t.id === 'hSave') {
+    hTake(); t.disabled = true;
+    try {
+      for (let i = 0; i < HS.length; i++) {
+        for (const k of ['img', 'imgM']) { const f = hFiles[`${i}:${k}`]; if (f) { HS[i][k] = await uploadPhoto(f, k === 'img' ? 1920 : 1000); delete hFiles[`${i}:${k}`]; } }
+        if (!HS[i].img) throw new Error(`Slide ${i + 1}: choose a desktop photo`);
+      }
+      await Admin.api('/settings', { method: 'PUT', body: { hero: { slides: HS } } });
+      Admin.toast('Slider saved — live on the home page now');
+    } catch (x) { Admin.toast(x.message, true); }
+    t.disabled = false;
+  }
+});
+sync();
+})();
+</script></body></html>

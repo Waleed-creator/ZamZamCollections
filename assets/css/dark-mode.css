@@ -1,0 +1,232 @@
+/* ZamZam Collections — dark theme (variables + JS-injected component fixes) */
+[data-theme="dark"]{
+  --ink:#f3efe9; --ink-2:#c9c1b6; --muted:#8f877d;
+  --bg:#0f0d0b; --surface:#1a1714; --surface-2:#241f1b; --line:#2e2822;
+  --accent:#c9a36a; --accent-dark:#d9b87f; --accent-soft:#2c241a;
+  --shadow:0 10px 30px -12px rgba(0,0,0,.7); --shadow-lg:0 30px 60px -20px rgba(0,0,0,.8);
+}
+[data-theme="dark"] .product-badge{background:var(--accent);color:#14110f}
+[data-theme="dark"] .add-to-cart{background:var(--accent);border-color:var(--accent);color:#14110f}
+[data-theme="dark"] .add-to-cart:hover{background:var(--accent-dark)}
+[data-theme="dark"] .buy-now-btn{border-color:var(--ink-2)}
+[data-theme="dark"] .checkout-button,[data-theme="dark"] .add-to-cart-btn{background:var(--accent);color:#14110f}
+[data-theme="dark"] .search-overlay{background:rgba(15,13,11,.97)}
+[data-theme="dark"] .contact-info{background:var(--surface-2);border-color:var(--line)}
+[data-theme="dark"] .wishlist-btn{background:rgba(26,23,20,.9)}
+[data-theme="dark"] .product-image img,[data-theme="dark"] .about-image img{filter:brightness(.92)}
+/* JS-injected components (auth, profile, cart rows) */
+[data-theme="dark"] .auth-container,[data-theme="dark"] .profile-sidebar-container,[data-theme="dark"] .profile-sidebar-header{background:var(--surface)!important;color:var(--ink)!important}
+[data-theme="dark"] .input-group input,[data-theme="dark"] .form-group input,[data-theme="dark"] .form-group select{background:var(--bg)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-theme="dark"] .cart-item,[data-theme="dark"] .tab-btn{border-color:var(--line)!important;color:var(--ink)}
+[data-theme="dark"] .quantity-btn{background:var(--surface-2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-theme="dark"] .profile-menu-item,[data-theme="dark"] .user-name,[data-theme="dark"] .profile-header h3{color:var(--ink)!important}
+
+/* ---- profile page, auth modal, wishlist & other JS-built screens (they hardcode white) ---- */
+[data-theme="dark"] .profile-sidebar,[data-theme="dark"] .profile-sidebar-header,[data-theme="dark"] .profile-header,
+[data-theme="dark"] .profile-sections,[data-theme="dark"] .form-actions,[data-theme="dark"] .auth-container{background:var(--surface)!important;color:var(--ink)}
+[data-theme="dark"] .profile-content{background:var(--bg)!important}
+[data-theme="dark"] .profile-sidebar-header,[data-theme="dark"] .profile-nav-tabs,[data-theme="dark"] .form-actions,[data-theme="dark"] .user-profile-header,[data-theme="dark"] .cart-item{border-color:var(--line)!important}
+[data-theme="dark"] .form-group input,[data-theme="dark"] .form-group select,[data-theme="dark"] .input-group input{background:var(--bg)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-theme="dark"] .form-group input[readonly]{opacity:.6}
+[data-theme="dark"] .form-group label,[data-theme="dark"] .checkbox-label,[data-theme="dark"] .remember-me,[data-theme="dark"] .switch-form,[data-theme="dark"] .auth-subtitle,[data-theme="dark"] .tab-btn{color:var(--ink-2)!important}
+[data-theme="dark"] .tab-btn.active,[data-theme="dark"] .forgot-password,[data-theme="dark"] .switch-form a{color:var(--accent)!important}
+[data-theme="dark"] .profile-sidebar-header h2,[data-theme="dark"] .profile-header h3,[data-theme="dark"] .auth-content h2,[data-theme="dark"] .user-name,[data-theme="dark"] .profile-menu-item,[data-theme="dark"] .close-profile{color:var(--ink)!important}
+[data-theme="dark"] .profile-header p,[data-theme="dark"] .user-email,[data-theme="dark"] .input-group i{color:var(--muted)!important}
+[data-theme="dark"] .profile-menu-item:hover,[data-theme="dark"] .close-profile:hover,[data-theme="dark"] .checkbox-label:hover,[data-theme="dark"] .logout-button:hover{background:var(--surface-2)!important}
+[data-theme="dark"] .login-button,[data-theme="dark"] .signup-button,[data-theme="dark"] .save-profile-btn,[data-theme="dark"] .change-avatar-btn{background:var(--accent)!important;color:#14110f!important}
+[data-theme="dark"] .change-avatar-btn{border-color:var(--surface)!important}
+[data-theme="dark"] .quantity-btn{background:var(--surface-2)!important;color:var(--ink)!important}
+[data-theme="dark"] .profile-menu .profile-container,[data-theme="dark"] .profile-menu{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)}
+[data-theme="dark"] .cart-item h4,[data-theme="dark"] .cart-total,[data-theme="dark"] .cart-container,[data-theme="dark"] .wishlist-content,[data-theme="dark"] .mobile-menu{color:var(--ink)}
+[data-theme="dark"] .auth-modal{background:rgba(0,0,0,.85)!important}
+[data-theme="dark"] .mo-pill{filter:brightness(.95)}
+[data-theme="dark"] .rv-form textarea,[data-theme="dark"] .ck-f input,[data-theme="dark"] .ck-coupon input{background:var(--bg);color:var(--ink)}
+[data-theme="dark"] .ck-pm input:checked+span{color:var(--ink)}
+[data-theme="dark"] .ck-submit{color:#14110f}
+[data-theme="dark"] .pp-img img,[data-theme="dark"] .mo-item img{filter:brightness(.93)}
+[data-theme="dark"] .search-result-item{background:var(--surface)}
+[data-theme="dark"] .menu-item{color:var(--ink-2)}
+
+/* ===== Profile "Save Changes" button: site button system ===== */
+html body .form-actions{
+  position:static !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  margin-top:1.5rem !important;
+}
+html body .save-profile-btn{
+  width:100% !important;
+  height:var(--btn-h,38px) !important;
+  min-height:var(--btn-h,38px) !important;
+  padding:0 1.4rem !important;
+  background:#111 !important;
+  color:#fff !important;
+  border:1px solid #111 !important;
+  border-radius:var(--btn-r,5px) !important;
+  font-size:.8rem !important;
+  font-weight:600 !important;
+  letter-spacing:.07em !important;
+  text-transform:uppercase !important;
+  transform:none !important;
+  transition:background .2s,color .2s !important;
+}
+html body .save-profile-btn:hover{background:transparent !important;color:#111 !important;transform:none !important}
+html body .save-profile-btn:disabled{opacity:.6;cursor:not-allowed}
+/* dark mode */
+html[data-theme="dark"] body .form-actions{background:transparent !important;border:0 !important}
+html[data-theme="dark"] body .save-profile-btn{background:#f3f3f3 !important;color:#111 !important;border-color:#f3f3f3 !important}
+html[data-theme="dark"] body .save-profile-btn:hover{background:transparent !important;color:#f3f3f3 !important}
+
+/* ===== Mobile: profile panel scroll fix (100vh > visible screen) ===== */
+html body .profile-sidebar{height:100vh !important;height:100dvh !important}
+html body .profile-content{
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  padding-bottom:calc(2rem + env(safe-area-inset-bottom)) !important;
+}
+@media (max-width:768px){
+  html body .profile-content{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom)) !important}
+}
+
+/* ===== Login / Sign up / Reset popup: site button system ===== */
+html body .login-button,
+html body .signup-button{
+  width:100% !important;
+  height:var(--btn-h,38px) !important;
+  min-height:var(--btn-h,38px) !important;
+  padding:0 1.4rem !important;
+  background:#111 !important;
+  color:#fff !important;
+  border:1px solid #111 !important;
+  border-radius:var(--btn-r,5px) !important;
+  font-size:.8rem !important;
+  font-weight:600 !important;
+  letter-spacing:.07em !important;
+  text-transform:uppercase !important;
+  transition:background .2s,color .2s !important;
+}
+html body .login-button:hover,
+html body .signup-button:hover{background:transparent !important;color:#111 !important}
+html body .input-group input{border-radius:var(--btn-r,5px) !important}
+html body .input-group input:focus{border-color:#111 !important}
+html body .forgot-password,
+html body .switch-form a{color:#111 !important;font-weight:600}
+html body .forgot-password:hover,
+html body .switch-form a:hover{text-decoration:underline}
+html body .auth-container{border-radius:10px !important}
+/* dark mode */
+html[data-theme="dark"] body .login-button,
+html[data-theme="dark"] body .signup-button{background:#f3f3f3 !important;color:#111 !important;border-color:#f3f3f3 !important}
+html[data-theme="dark"] body .login-button:hover,
+html[data-theme="dark"] body .signup-button:hover{background:transparent !important;color:#f3f3f3 !important}
+html[data-theme="dark"] body .input-group input:focus{border-color:#f3f3f3 !important}
+html[data-theme="dark"] body .forgot-password,
+html[data-theme="dark"] body .switch-form a{color:#f3f3f3 !important}
+
+/* ===== Checkbox (Remember me + profile checkboxes): black / light, no blue ===== */
+html body .remember-me input[type="checkbox"],
+html body .checkbox-label input[type="checkbox"]{
+  accent-color:#111 !important;
+  width:18px;height:18px;
+  cursor:pointer;
+  color-scheme:light;
+}
+html[data-theme="dark"] body .remember-me input[type="checkbox"],
+html[data-theme="dark"] body .checkbox-label input[type="checkbox"]{
+  accent-color:#f3f3f3 !important;
+  color-scheme:dark;
+}
+
+/* ===== Search overlay (mobile + desktop): X sits INSIDE the field ===== */
+html body .search-container{
+  position:relative;
+  flex-wrap:wrap !important;
+  max-width:680px !important;
+  margin:calc(env(safe-area-inset-top) + 14vh) auto 0 !important;
+  padding:0 1.25rem !important;
+}
+html body .search-container input{
+  width:100% !important;
+  flex:1 1 100%;
+  height:48px !important;
+  padding:0 3rem 0 1rem !important;
+  font-size:1rem !important;
+  border-radius:var(--btn-r,5px) !important;
+}
+html body .search-container input:focus{border-color:#111 !important}
+html body .search-container .close-search{
+  position:absolute;
+  top:4px;
+  right:calc(1.25rem + 4px);
+  width:40px !important;height:40px !important;
+  padding:0;
+  background:transparent !important;border:0 !important;
+  color:#777 !important;
+  font-size:1.5rem;line-height:1;
+  border-radius:50% !important;
+  display:grid;place-items:center;
+  cursor:pointer;
+  transition:color .2s,background .2s;
+}
+html body .search-container .close-search:hover{color:#111 !important;background:rgba(0,0,0,.06) !important}
+html body .search-overlay{background:#faf8f5}
+html body .search-results{margin-top:1.2rem}
+html[data-theme="dark"] body .search-container input{background:#1a1714 !important;color:#f3efe9 !important;border-color:rgba(243,239,233,.28) !important}
+html[data-theme="dark"] body .search-container input::placeholder{color:#8f877d}
+html[data-theme="dark"] body .search-container input:focus{border-color:#f3f3f3 !important}
+html[data-theme="dark"] body .search-container .close-search{color:#a8a8a8 !important}
+html[data-theme="dark"] body .search-container .close-search:hover{color:#f3f3f3 !important;background:rgba(255,255,255,.1) !important}
+html[data-theme="dark"] body .search-overlay{background:#0f0d0b}
+@media (max-width:560px){
+  html body .search-container{margin-top:calc(env(safe-area-inset-top) + 10vh) !important;padding:0 1rem !important}
+  html body .search-container .close-search{right:calc(1rem + 4px)}
+}
+
+/* ===== Footer: WhatsApp Group / Channel buttons ===== */
+.sf-community{max-width:1200px;box-sizing:border-box;margin:1.8rem auto 0;padding:1.4rem 0 0;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem;justify-content:space-between}
+.sf-community h4{margin:0 0 .2rem}
+.sf-community p{margin:0;font-size:.85rem;opacity:.8}
+.sf-community-btns{display:flex;gap:.6rem;flex-wrap:wrap}
+.sf-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:var(--btn-h,38px);padding:0 1.2rem;border-radius:var(--btn-r,5px);background:#f3f3f3;color:#111 !important;border:1px solid #f3f3f3;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;text-decoration:none !important;white-space:nowrap;transition:background .2s,color .2s}
+.sf-wa-btn i{font-size:1rem;color:#25d366}
+.sf-wa-btn:hover{background:transparent;color:#f3f3f3 !important}
+.sf-wa-outline{background:transparent;color:#f3f3f3 !important;border-color:rgba(255,255,255,.4)}
+.sf-wa-outline:hover{background:#f3f3f3;color:#111 !important;border-color:#f3f3f3}
+@media(max-width:560px){.sf-community{flex-direction:column;align-items:stretch}.sf-community-btns{flex-direction:column}.sf-wa-btn{width:100%}}
+
+/* ===== Contact "Follow us" cards: black/white hover (no gold) ===== */
+html body .ct-soc a{transition:border-color .2s,background .2s,transform .2s}
+html body .ct-soc a:hover{
+  border-color:#f3f3f3 !important;
+  background:rgba(255,255,255,.06) !important;
+  transform:translateY(-2px);
+}
+
+/* Hide the grey line under the product name on cards */
+html body .pc-sub{display:none !important}
+
+@media (max-width:640px){
+  html body .pc-price{gap:.25rem !important;flex-wrap:nowrap !important}
+  html body .pc-price .was{font-size:.74rem !important;white-space:nowrap !important}
+  html body .pc-price .price{font-size:.92rem !important;white-space:nowrap !important}
+}
+@media (max-width:380px){
+  html body .pc-price .was{font-size:.68rem !important}
+  html body .pc-price .price{font-size:.84rem !important}
+}
+@media (max-width:340px){
+  html body .pc-price .was{font-size:.62rem !important}
+  html body .pc-price .price{font-size:.76rem !important}
+}
+
+/* New 4:5 product photos: show the whole photo on cards and on the product page. */
+.pc-media{aspect-ratio:4/5 !important}
+.pp-img img{aspect-ratio:4/5 !important}
+
+/* Collections: chips on the product page (small gold-dot tag with underline) */
+.pc-for{margin:.1rem 0 .55rem;font:500 .82rem/1.3 var(--head);color:var(--muted)}
+
+/* Product page title: smaller, so most names fit on one line (phones keep their own size) */
+@media (min-width:601px){.pp-info h1{font-size:clamp(1.5rem,2.4vw,1.9rem);line-height:1.2}}

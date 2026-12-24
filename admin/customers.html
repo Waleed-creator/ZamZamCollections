@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Customers</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('customers', 'Customers', 'People who registered on your store');
+const E = Admin.esc; const { customers } = await Admin.api('/customers');
+page.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Orders</th><th>Total spent</th><th>Joined</th></tr></thead><tbody>
+${customers.length ? customers.map(c => `<tr><td><b>${E(c.name)}</b></td><td>${E(c.email)}</td><td>${E(c.phone) || '—'}</td><td>${c.orders}</td><td>${Admin.money(c.spent)}</td><td>${Admin.date(c.createdAt)}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty"><i class="fas fa-users"></i>No customers yet</div></td></tr>'}</tbody></table></div></div>`;
+
+})();
+</script></body></html>

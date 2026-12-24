@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ZamZam Admin | Products</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/assets/css/fonts.css" />
+    <link rel="stylesheet" href="/admin/assets/css/admin.css" />
+  </head>
+  <body>
+    <script src="/admin/assets/js/admin.js"></script>
+    <script>
+      (async () => {
+        const page = await Admin.init(
+          "products",
+          "Products",
+          "Manage your catalogue and stock",
+          '<button class="btn btn-primary" id="add"><i class="fas fa-plus"></i> Add product</button>',
+        );
+        const E = Admin.esc,
+          M = Admin.money;
+        let products = [];
+        const CAT = Object.fromEntries(
+          (await Admin.api("/categories")).categories.map((c) => [
+            c.id,
+            c.name,
+          ]),
+        );
+        const CATS = (await Admin.api("/categories")).categories;   // with asMain / asCheck flags
+        page.innerHTML = `<div class="toolbar"><div class="search"><i class="fas fa-search"></i><input id="q" placeholder="Search products"></div>
+<select class="compact" id="cf"><option value="">All categories</option>${Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+<select class="compact" id="cf2"><option value="">All collections</option>${CATS.filter((c) => c.asCheck).map((c) => `<option value="${c.id}">${c.name}</option>`).join("")}</select></div>
+<div class="grid pgrid" id="grid"></div>
+<div class="modal" id="md"><form class="modal-box" id="pf"><h2><span id="mt">Add product</span><button type="button" onclick="md.classList.remove('open')">&times;</button></h2>
+ <div class="field"><label>Name</label><input id="f_name" required></div>
+ <div class="row2"><div class="field"><label>Selling price (Rs)</label><input id="f_price" type="number" step="1" min="0" required></div>
+  <div class="field"><label>Old price (Rs) <small class="hint">optional — shown crossed out</small></label><input id="f_cmp" type="number" step="1" min="0" placeholder="e.g. 4000"></div></div>
+ <div class="deal" id="deal" hidden></div>
+ <div class="row2"><div class="field"><label>Stock <small class="hint" id="stockHint"></small></label><input id="f_stock" type="number" min="0" required></div>
+  <div class="field"><label>Category <a href="/admin/categories" style="font-weight:400;color:var(--accent-dark)">(manage)</a></label><select id="f_cat">${Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div></div>
+ <div class="field"><label>Also show in <small class="hint">optional — the watch stays in its category and also appears in these sections</small></label><div id="f_cols" style="display:flex;flex-wrap:wrap;gap:.5rem"></div></div>
+ <div class="row2"><div class="field"><label>Badge <small class="hint">optional</small></label><input id="f_badge" placeholder="New, Best seller..."></div>
+  <div class="field"><label>Free gift <small class="hint">optional</small></label><input id="f_gift" placeholder="e.g. Bracelet, Chain, Strap"></div></div>
+ <div class="field"><label>Free gift photo <small class="hint">optional — shown to customers next to the gift</small></label><div class="gift-up"><img id="f_giftPrev" alt="" hidden><div><input type="file" id="f_giftFile" accept="image/*"><button type="button" class="btn btn-sm" id="f_giftClr" hidden>Remove photo</button></div></div><input type="hidden" id="f_giftImg"></div>
+ <div class="field"><label>Main image</label><input id="f_image" placeholder="Image URL or upload below"><input type="file" id="f_file" accept="image/*" style="margin-top:.5rem;padding:.5rem"></div>
+ <div class="field"><label>Colours <small class="hint">optional — add this only if the same watch comes in different colours</small></label>
+  <div id="colList" class="col-list"></div>
+  <button type="button" class="btn btn-ghost btn-sm" id="addCol"><i class="fas fa-plus"></i> Add colour</button>
+  <p class="hint" style="margin-top:.4rem">Each colour has its own photo, stock and (optionally) its own price. Leave the colour price empty to use the selling price.</p></div>
+ <div class="field"><label>Description</label><textarea id="f_desc" rows="3"></textarea></div>
+ <div class="field"><label><input type="checkbox" id="f_active" checked style="width:auto"> Visible in store</label></div>
+ <div class="actions-end"><button type="button" class="btn btn-ghost" onclick="md.classList.remove('open')">Cancel</button><button class="btn btn-primary" id="save">Save product</button></div></form></div>`;
+        let editId = null, cols = [];
+        /* ---- main category + "Also show in" ---- */
+        let ticks = new Set();
+        const tagCss = "display:inline-block;border-radius:999px;padding:.12rem .55rem;margin:.35rem .3rem 0 0;font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;";
+        const tagsHtml = (p) => { const m = CATS.find((c) => c.id === p.category), cols = (p.collections || []).map((id) => CATS.find((c) => c.id === id)).filter(Boolean);
+          return `<div class="tags">${m && m.asMain === false ? `<span style="${tagCss}background:#fdeceb;color:#b3261e">Choose a main category</span>` : ""}${cols.map((c) => `<span style="${tagCss}background:#f3e9d6;color:#8a6a3a">${E(c.name)}</span>`).join("")}</div>`; };
+        const fillCats = (sel) => {                           // main category list: only categories that can be a main category (plus the watch's current one)
+          const opts = CATS.filter((c) => c.asMain || c.id === sel);
+          f_cat.innerHTML = opts.map((c) => `<option value="${c.id}">${E(c.name)}</option>`).join("");
+          f_cat.value = opts.some((c) => c.id === sel) ? sel : (opts[0] ? opts[0].id : "");
+        };
+        const drawTicks = () => {                             // tick boxes: never the watch's own main category
+          ticks.delete(f_cat.value);
+          const list = CATS.filter((c) => c.asCheck && c.id !== f_cat.value);
+          f_cols.innerHTML = list.length ? list.map((c) => `<label class="chip-tick" style="display:flex;align-items:center;gap:.4rem;border:1px solid var(--line);border-radius:8px;padding:.4rem .7rem;cursor:pointer;font-weight:500"><input type="checkbox" data-c="${E(c.id)}" ${ticks.has(c.id) ? "checked" : ""} style="width:auto"> ${E(c.name)}</label>`).join("") : '<small class="hint">No tick-box categories yet (Admin → Categories).</small>';
+        };
+        f_cols.addEventListener("change", (e) => { const b = e.target.closest("input[data-c]"); if (b) { b.checked ? ticks.add(b.dataset.c) : ticks.delete(b.dataset.c); } });
+        f_cat.addEventListener("change", drawTicks);
+        const draw = () => {
+          const q = document.getElementById("q").value.toLowerCase(), c = document.getElementById("cf").value, c2 = document.getElementById("cf2").value;
+          const list = products.filter((p) => (!c || p.category === c) && (!c2 || (p.collections || []).includes(c2)) && p.name.toLowerCase().includes(q));
+          document.getElementById("grid").innerHTML = list.length
+            ? list.map((p) => {
+                const off = p.comparePrice > p.price ? Math.round((1 - p.price / p.comparePrice) * 100) : 0;
+                return `<div class="pcard ${p.active === false ? "off" : ""}"><img src="${Admin.img(p.image)}" alt="" loading="lazy"><div class="body"><h4>${E(p.name)}</h4>
+   <div class="price">${M(p.price)}${off ? ` <s class="was">${M(p.comparePrice)}</s> <span class="off-tag">-${off}%</span>` : ""}</div>
+   <div class="meta"><span>${CAT[p.category] || ""}</span><span class="${p.stock <= 5 ? "stock-low" : ""}">${p.stock} in stock</span></div>
+   ${tagsHtml(p)}
+   ${(p.colors || []).length ? `<div class="dots">${p.colors.map((c) => `<i style="background:${E(c.hex)}" title="${E(c.name)} (${c.stock})"></i>`).join("")}<small>${p.colors.length} colours</small></div>` : ""}
+   ${p.gift ? `<div class="giftline">${p.giftImage ? `<img src="${Admin.img(p.giftImage)}" alt="" style="width:22px;height:22px;border-radius:5px;object-fit:cover;vertical-align:middle;margin-right:.3rem">` : `<i class="fas fa-gift"></i> `}Free ${E(p.gift)}</div>` : ""}
+   <div class="actions"><button class="btn btn-ghost btn-sm" data-e="${p.id}"><i class="fas fa-pen"></i> Edit</button><button class="btn btn-danger btn-sm" data-d="${p.id}"><i class="fas fa-trash"></i></button></div></div></div>`;
+              }).join("")
+            : '<div class="empty" style="grid-column:1/-1"><i class="fas fa-box"></i>No products found</div>';
+        };
+        const load = async () => { products = (await Admin.api("/products")).products; draw(); };
+
+        /* ---- colours editor ---- */
+        const drawCols = () => {
+          colList.innerHTML = cols.map((c, i) => `<div class="col-row" data-i="${i}">
+            <input type="color" value="${E(c.hex || "#9a9a9a")}" data-k="hex" title="Colour">
+            <input placeholder="Colour name (e.g. Black)" value="${E(c.name)}" data-k="name" maxlength="30">
+            <input type="number" min="0" placeholder="Price (optional)" value="${c.price || ""}" data-k="price">
+            <input type="number" min="0" placeholder="Stock" value="${c.stock ?? 0}" data-k="stock">
+            <label class="col-img" title="Photo of this colour">${c.preview || c.image ? `<img src="${E(c.preview || Admin.img(c.image))}" alt="">` : '<i class="fas fa-image"></i>'}<input type="file" accept="image/*" data-k="file" hidden></label>
+            <button type="button" class="btn btn-danger btn-sm" data-rm="${i}" aria-label="Remove colour">&times;</button></div>`).join("");
+          syncStock();
+        };
+        const syncStock = () => {
+          const has = cols.length > 0; f_stock.readOnly = has; f_stock.classList.toggle("ro", has);
+          if (has) f_stock.value = cols.reduce((t, c) => t + (parseInt(c.stock, 10) || 0), 0);
+          stockHint.textContent = has ? "— total of all colours" : "";
+        };
+        addCol.onclick = () => { cols.push({ name: "", hex: "#222222", price: "", stock: 5, image: "" }); drawCols(); };
+        colList.addEventListener("input", (e) => {
+          const row = e.target.closest(".col-row"); if (!row) return; const c = cols[row.dataset.i], k = e.target.dataset.k;
+          if (k === "file") { const f = e.target.files[0]; if (f) { c.file = f; c.preview = URL.createObjectURL(f); drawCols(); } return; }
+          if (k) { c[k] = e.target.value; if (k === "stock") syncStock(); }
+        });
+        colList.addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { cols.splice(Number(b.dataset.rm), 1); drawCols(); } });
+        const dealHint = () => {
+          const p = Number(f_price.value) || 0, c = Number(f_cmp.value) || 0;
+          deal.hidden = !(c && p); if (c && p) { deal.className = "deal " + (c > p ? "ok" : "bad"); deal.textContent = c > p ? `Customers will see ${M(p)} with ${M(c)} crossed out — ${Math.round((1 - p / c) * 100)}% OFF (they save ${M(c - p)})` : "Old price must be higher than the selling price, otherwise it will not be shown."; }
+        };
+        f_price.oninput = dealHint; f_cmp.oninput = dealHint;
+
+        const showGift = () => { const u = f_giftImg.value; f_giftPrev.hidden = !u; f_giftClr.hidden = !u; if (u) f_giftPrev.src = Admin.img(u); };
+        f_giftFile.onchange = () => { const f = f_giftFile.files[0]; if (f) { f_giftPrev.src = URL.createObjectURL(f); f_giftPrev.hidden = false; f_giftClr.hidden = false; } };
+        f_giftClr.onclick = () => { f_giftImg.value = ""; f_giftFile.value = ""; f_giftPrev.hidden = true; f_giftClr.hidden = true; };
+        const open = (p) => {
+          editId = p ? p.id : null;
+          mt.textContent = p ? "Edit product" : "Add product";
+          f_name.value = p?.name || ""; f_price.value = p?.price ?? ""; f_cmp.value = p?.comparePrice || ""; f_stock.value = p?.stock ?? 10;
+          f_cat.value = p?.category || Object.keys(CAT)[0]; f_badge.value = p?.badge || ""; f_gift.value = p?.gift || ""; f_giftImg.value = p?.giftImage || ""; f_giftFile.value = ""; showGift();
+          fillCats(p?.category); ticks = new Set(p?.collections || []); drawTicks();
+          f_image.value = p?.image || ""; f_desc.value = p?.description || ""; f_active.checked = p ? p.active !== false : true; f_file.value = "";
+          cols = (p?.colors || []).map((c) => ({ ...c, price: c.price || "" })); drawCols(); dealHint();
+          md.classList.add("open");
+        };
+        document.getElementById("add").onclick = () => open(null);
+        q.oninput = draw; cf.onchange = draw; cf2.onchange = draw;
+        grid.onclick = async (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          if (b.dataset.e) open(products.find((p) => p.id === b.dataset.e));
+          if (b.dataset.d && confirm("Delete this product permanently?")) {
+            try { await Admin.api("/products/" + b.dataset.d, { method: "DELETE" }); Admin.toast("Product deleted"); load(); }
+            catch (x) { Admin.toast(x.message, true); }
+          }
+        };
+        // Make the photo small (max 1200px, JPEG) so it fits in the database
+        const shrink = (file) =>
+          new Promise((resolve, reject) => {
+            const img = new Image(),
+              url = URL.createObjectURL(file);
+            img.onload = () => {
+              URL.revokeObjectURL(url);
+              const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+              const c = document.createElement("canvas");
+              c.width = Math.round(img.width * k);
+              c.height = Math.round(img.height * k);
+              const g = c.getContext("2d");
+              g.fillStyle = "#fff";
+              g.fillRect(0, 0, c.width, c.height);
+              g.drawImage(img, 0, 0, c.width, c.height);
+              let q = 0.85;
+              const go = () =>
+                c.toBlob(
+                  (b) => {
+                    if (!b)
+                      return reject(new Error("Could not read this image"));
+                    if (b.size > 650 * 1024 && q > 0.45) {
+                      q -= 0.1;
+                      return go();
+                    }
+                    resolve(b);
+                  },
+                  "image/jpeg",
+                  q,
+                );
+              go();
+            };
+            img.onerror = () =>
+              reject(new Error("This file is not a valid image"));
+            img.src = url;
+          });
+        const upload = async (file) => {
+          const fd = new FormData(); fd.append("image", await shrink(file), "photo.jpg");
+          return (await Admin.api("/upload", { method: "POST", form: fd })).url;
+        };
+        pf.onsubmit = async (e) => {
+          e.preventDefault();
+          save.disabled = true; save.textContent = "Saving…";
+          try {
+            let image = f_image.value.trim();
+            if (f_file.files[0]) image = await upload(f_file.files[0]);
+            if (!image) throw new Error("Add an image URL or upload a photo");
+            let giftImage = f_giftImg.value; if (f_giftFile.files[0]) giftImage = await upload(f_giftFile.files[0]);
+            const colors = [];
+            for (const c of cols) {
+              if (!String(c.name).trim()) throw new Error("Give every colour a name (or remove the empty row)");
+              colors.push({ name: c.name.trim(), hex: c.hex, price: Number(c.price) || 0, stock: parseInt(c.stock, 10) || 0, image: c.file ? await upload(c.file) : c.image || "" });
+            }
+            const body = { name: f_name.value, price: f_price.value, comparePrice: f_cmp.value || 0, stock: f_stock.value, category: f_cat.value, badge: f_badge.value, gift: f_gift.value.trim(), giftImage: f_gift.value.trim() ? giftImage : "", image, colors, description: f_desc.value, active: f_active.checked };
+            body.collections = [...ticks].filter((id) => id !== f_cat.value);
+            await Admin.api(editId ? "/products/" + editId : "/products", { method: editId ? "PUT" : "POST", body });
+            md.classList.remove("open");
+            Admin.toast("Product saved");
+            load();
+          } catch (x) { Admin.toast(x.message, true); }
+          save.disabled = false; save.textContent = "Save product";
+        };
+        md.onclick = (e) => {
+          if (e.target === md) md.classList.remove("open");
+        };
+        load();
+      })();
+    </script>
+  </body>
+</html>

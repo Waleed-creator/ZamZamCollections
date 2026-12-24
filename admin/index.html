@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ZamZam Admin | Sign in</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/assets/css/fonts.css" />
+    <link rel="stylesheet" href="/admin/assets/css/admin.css" />
+  </head>
+  <body>
+    <div class="login">
+      <div class="login-art">
+        <h2>Run your watch store with confidence.</h2>
+        <p>Orders, products, customers and messages — all in one place.</p>
+      </div>
+      <div class="login-form-wrap">
+        <form class="login-box" id="f">
+          <h1>Welcome back</h1>
+          <p>Sign in to the ZamZam admin panel</p>
+          <div class="field">
+            <label for="email">Email</label
+            ><input id="email" type="email" required autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="password">Password</label
+            ><input
+              id="password"
+              type="password"
+              required
+              autocomplete="current-password"
+            />
+          </div>
+          <div class="err-msg" id="err"></div>
+          <button class="btn btn-primary" id="btn">Sign in</button>
+        </form>
+      </div>
+    </div>
+    <script>
+      const BASE =
+        location.protocol === "file:" ? "http://localhost:3000/api" : "/api";
+      if (localStorage.getItem("twg_admin_token"))
+        location.href = "/admin/dashboard";
+      document.getElementById("f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btn"),
+          err = document.getElementById("err");
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        err.textContent = "";
+        try {
+          const res = await fetch(BASE + "/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: email.value,
+              password: password.value,
+            }),
+          });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error);
+          if (d.user.role !== "admin")
+            throw new Error("This account is not an administrator");
+          localStorage.setItem("twg_admin_token", d.token);
+          location.href = "/admin/dashboard";
+        } catch (x) {
+          err.textContent = x.message || "Cannot reach the server";
+          btn.disabled = false;
+          btn.textContent = "Sign in";
+        }
+      });
+    </script>
+  </body>
+</html>

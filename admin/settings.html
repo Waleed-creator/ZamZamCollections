@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Settings</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/img/brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('settings', 'Settings', 'Store details and payment accounts — customers see these at checkout');
+const E = Admin.esc;
+const { settings: S } = await Admin.api('/settings');
+const st = S.store, P = S.payments, J = P.jazzcash;
+const f = (id, label, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${E(val ?? '')}" ${extra}></div>`;
+const tg = (id, label, on) => `<label style="display:flex;gap:.6rem;align-items:center;font-weight:600;margin-bottom:.8rem"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:auto"> ${label}</label>`;
+page.innerHTML = `<form id="sf" style="max-width:860px">
+<div class="card" style="margin-bottom:1rem"><h3>Store details</h3>
+ ${f('s_name', 'Store name (shown on the website, e-mails and the printed order slip)', st.name, 'placeholder="ZamZam Collections"')}
+ <div class="row2">${f('s_phone', 'Phone', st.phone)}${f('s_email', 'Public email', st.email)}</div>
+ ${f('s_address', 'Address', st.address)}
+ <div class="row2">${f('s_wa', 'WhatsApp number (92300...)', st.whatsapp, 'placeholder="923001234567"')}${f('s_hours', 'Working hours', st.hours, 'placeholder="Open 24/7"')}</div>
+ <div class="row2">${f('s_fb', 'Facebook page link (paste the full link)', st.facebook, 'placeholder="https://www.facebook.com/yourpage"')}${f('s_ig', 'Instagram page name', st.instagram, 'placeholder="yourpage"')}</div>
+ <div class="row2">${f('s_tt', 'TikTok page name', st.tiktok, 'placeholder="yourpage"')}<div></div></div>
+ <div class="row2">${f('s_wag', 'WhatsApp Group invite link (shown in the website footer)', st.waGroup, 'placeholder="https://chat.whatsapp.com/..."')}${f('s_wac', 'WhatsApp Channel link (shown in the website footer)', st.waChannel, 'placeholder="https://whatsapp.com/channel/..."')}</div>
+ <div class="row2">${f('s_ship', 'Delivery charge (Rs)', st.shippingFee, 'type="number" min="0"')}${f('s_free', 'Free delivery above (Rs, 0 = never)', st.freeShippingOver, 'type="number" min="0"')}</div></div>
+
+<div class="card" style="margin-bottom:1rem"><h3>Subscribe discount</h3>
+ <p style="color:var(--muted);font-size:.85rem;margin:0 0 .8rem">When a visitor subscribes from the website footer, they get a one-time discount code (also e-mailed to them).</p>
+ ${tg('s_sub_on', 'Give a discount code to new subscribers', st.subEnabled !== false)}
+ <div class="row2">${f('s_sub_pct', 'Discount (%)', st.subPercent ?? 5, 'type="number" min="1" max="100"')}${f('s_sub_days', 'Code valid for (days)', st.subDays ?? 60, 'type="number" min="1"')}</div></div>
+
+<div class="card" style="margin-bottom:1rem"><h3>Cash on Delivery</h3>${tg('p_cod', 'Accept Cash on Delivery', P.cod.enabled)}</div>
+
+<div class="card" style="margin-bottom:1rem"><h3>JazzCash</h3>
+ ${tg('j_on', 'Accept JazzCash', J.enabled)}
+ <div class="field"><label for="j_mode">How customers pay</label><select id="j_mode"><option value="manual" ${J.mode === 'manual' ? 'selected' : ''}>Manual — customer sends money to my account and enters the Transaction ID</option><option value="direct" ${J.mode === 'direct' ? 'selected' : ''}>Direct — customer enters their own JazzCash number and approves on their phone</option></select></div>
+ <div id="j_manual"><div class="row2">${f('j_acc', 'My JazzCash number', J.account)}${f('j_title', 'Account title', J.title)}</div></div>
+ <div id="j_direct" class="box-sub"><b>JazzCash merchant API</b> <small style="color:var(--muted)">(needs a JazzCash Merchant account — get these from the JazzCash merchant portal)</small>
+  <div class="row2" style="margin-top:.8rem">${f('j_mid', 'Merchant ID', J.merchantId)}<div class="field"><label for="j_env">Environment</label><select id="j_env"><option value="sandbox" ${J.env === 'sandbox' ? 'selected' : ''}>Sandbox (JazzCash test servers)</option><option value="live" ${J.env === 'live' ? 'selected' : ''}>Live (real money)</option><option value="mock" ${J.env === 'mock' ? 'selected' : ''}>Simulated test (no gateway, no money)</option></select></div></div>
+  <div class="row2"><div class="field"><label for="j_pw">API password ${J.hasPassword ? '<small style="color:var(--ok)">● saved</small>' : ''}</label><input id="j_pw" type="password" autocomplete="new-password" placeholder="${J.hasPassword ? 'Leave empty to keep the saved one' : ''}"></div>
+   <div class="field"><label for="j_salt">Integrity salt ${J.hasSalt ? '<small style="color:var(--ok)">● saved</small>' : ''}</label><input id="j_salt" type="password" autocomplete="new-password" placeholder="${J.hasSalt ? 'Leave empty to keep the saved one' : ''}"></div></div>
+  ${f('j_url', 'Gateway address override (optional)', J.baseUrl, 'placeholder="https://payments.jazzcash.com.pk"')}
+  <p style="font-size:.8rem;color:var(--muted)">Simulated test: in the customer checkout, a wallet number ending in <b>0</b> is declined, any other number is approved after a few seconds. It is never offered when the server runs with NODE_ENV=production.</p></div></div>
+
+<div class="card" style="margin-bottom:1rem"><h3>Easypaisa</h3>${tg('e_on', 'Accept Easypaisa', P.easypaisa.enabled)}
+ <div class="row2">${f('e_acc', 'My Easypaisa number', P.easypaisa.account)}${f('e_title', 'Account title', P.easypaisa.title)}</div>
+ <p style="font-size:.8rem;color:var(--muted)">Customers send money to this number and enter the Transaction ID; you verify it in Orders.</p></div>
+
+<div class="card" style="margin-bottom:1rem"><h3>Bank transfer</h3>${tg('b_on', 'Accept bank transfer', P.bank.enabled)}
+ <div class="row2">${f('b_bank', 'Bank name', P.bank.bankName)}${f('b_title', 'Account title', P.bank.title)}</div>
+ <div class="row2">${f('b_acc', 'Account number', P.bank.account)}${f('b_iban', 'IBAN', P.bank.iban)}</div></div>
+<div class="card" style="margin-bottom:1rem"><h3>Unused photos</h3>
+ <p style="font-size:.86rem;color:var(--muted);margin:.2rem 0 .8rem">Every photo you upload is kept in the database. When you replace a photo, the old one stays there. Press <b>Scan</b> to see which photos are no longer used anywhere on the store. Nothing is deleted until you confirm. Photos uploaded in the last 24 hours are never deleted.</p>
+ <div style="display:flex;gap:.6rem;flex-wrap:wrap"><button type="button" class="btn btn-ghost" id="ph_scan"><i class="fas fa-search"></i> Scan photos</button><button type="button" class="btn btn-danger" id="ph_del" style="display:none"><i class="fas fa-trash"></i> Delete unused photos</button></div>
+ <p id="ph_msg" style="font-size:.88rem;margin:.8rem 0 0"></p><div id="ph_grid" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem"></div></div>
+<div class="actions-end" style="justify-content:flex-start"><button class="btn btn-primary" id="save"><i class="fas fa-save"></i> Save settings</button></div></form>`;
+const sync = () => { j_manual.hidden = j_mode.value === 'direct' && false; j_direct.hidden = j_mode.value !== 'direct'; };
+j_mode.onchange = sync; sync();
+(() => {
+  let list = []; const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+  ph_scan.onclick = async () => {
+    ph_scan.disabled = true; ph_msg.textContent = 'Scanning…'; ph_grid.innerHTML = ''; ph_del.style.display = 'none';
+    try {
+      const d = await Admin.api('/images/unused'); list = d.unused;
+      ph_msg.textContent = `${d.total} photos in the database: ${d.inUse} in use, ${d.recent} uploaded in the last 24 hours (kept), ${list.length} unused (${mb(d.unusedBytes)}).`;
+      list.slice(0, 60).forEach((x) => { const a = document.createElement('a'), i = document.createElement('img'); a.href = '/media/' + x.id; a.target = '_blank'; a.title = 'Uploaded ' + new Date(x.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + Math.round(x.size / 1024) + ' KB (click to open)'; i.src = '/media/' + x.id; i.loading = 'lazy'; i.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block'; a.appendChild(i); ph_grid.appendChild(a); });
+      ph_del.style.display = list.length ? '' : 'none';
+    } catch (e) { ph_msg.textContent = ''; Admin.toast(e.message, true); }
+    ph_scan.disabled = false;
+  };
+  ph_del.onclick = async () => {
+    if (!list.length || !confirm(`Delete ${list.length} unused photos permanently? This cannot be undone.`)) return;
+    ph_del.disabled = true;
+    try {
+      const blob = new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' }), a = document.createElement('a');   // backup list of what is being deleted
+      a.href = URL.createObjectURL(blob); a.download = 'deleted-photos-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+      const r = await Admin.api('/images/cleanup', { method: 'POST', body: { ids: list.map((x) => x.id) } });
+      ph_msg.textContent = `Deleted ${r.deleted} photos (${mb(r.bytes)} freed).` + (r.skipped ? ` ${r.skipped} skipped because they are in use again.` : '');
+      ph_grid.innerHTML = ''; ph_del.style.display = 'none'; list = [];
+    } catch (e) { Admin.toast(e.message, true); }
+    ph_del.disabled = false;
+  };
+})();
+
+sf.onsubmit = async (e) => {
+  e.preventDefault(); save.disabled = true;
+  const v = (id) => document.getElementById(id).value, c = (id) => document.getElementById(id).checked;
+  try {
+    await Admin.api('/settings', { method: 'PUT', body: {
+      store: { name: v('s_name'), phone: v('s_phone'), email: v('s_email'), address: v('s_address'), whatsapp: v('s_wa'), hours: v('s_hours'), facebook: v('s_fb'), instagram: v('s_ig'), tiktok: v('s_tt'), shippingFee: v('s_ship'), freeShippingOver: v('s_free'), subEnabled: c('s_sub_on'), subPercent: v('s_sub_pct'), subDays: v('s_sub_days'), waGroup: v('s_wag'), waChannel: v('s_wac') },
+      payments: { cod: { enabled: c('p_cod') },
+        jazzcash: { enabled: c('j_on'), mode: v('j_mode'), account: v('j_acc'), title: v('j_title'), merchantId: v('j_mid'), env: v('j_env'), password: v('j_pw'), salt: v('j_salt'), baseUrl: v('j_url') },
+        easypaisa: { enabled: c('e_on'), account: v('e_acc'), title: v('e_title') },
+        bank: { enabled: c('b_on'), bankName: v('b_bank'), title: v('b_title'), account: v('b_acc'), iban: v('b_iban') } } } });
+    Admin.toast('Settings saved — live on the store now'); j_pw.value = ''; j_salt.value = '';
+  } catch (x) { Admin.toast(x.message, true); }
+  save.disabled = false;
+};
+})();
+</script></body></html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Coupons</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('coupons', 'Coupons', 'Discount codes for your customers', '<button class="btn btn-primary" id="add"><i class="fas fa-plus"></i> New coupon</button>');
+const E = Admin.esc, M = Admin.money; let list = [], editId = null;
+page.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Min. order</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="modal" id="md"><form class="modal-box" id="cf"><h2><span id="mt">New coupon</span><button type="button" onclick="md.classList.remove('open')">&times;</button></h2>
+ <div class="field"><label>Code (customers type this)</label><input id="f_code" required maxlength="20" placeholder="EID25" style="text-transform:uppercase"></div>
+ <div class="row2"><div class="field"><label>Type</label><select id="f_type"><option value="percent">Percent (%)</option><option value="fixed">Fixed amount (Rs)</option></select></div><div class="field"><label>Value</label><input id="f_value" type="number" min="1" step="any" required></div></div>
+ <div class="row2"><div class="field"><label>Minimum order (Rs, 0 = none)</label><input id="f_min" type="number" min="0" value="0"></div><div class="field"><label>Max uses (0 = unlimited)</label><input id="f_max" type="number" min="0" value="0"></div></div>
+ <div class="field"><label>Expiry date (optional)</label><input id="f_exp" type="date"></div>
+ <div class="field"><label><input type="checkbox" id="f_act" checked style="width:auto"> Active</label></div>
+ <div class="actions-end"><button type="button" class="btn btn-ghost" onclick="md.classList.remove('open')">Cancel</button><button class="btn btn-primary">Save coupon</button></div></form></div>`;
+const draw = () => { tb.innerHTML = list.length ? list.map(c => `<tr><td><b>${E(c.code)}</b></td><td>${c.type === 'percent' ? c.value + '%' : M(c.value)}</td><td>${c.minOrder ? M(c.minOrder) : '—'}</td><td>${c.used || 0}${c.maxUses ? ' / ' + c.maxUses : ''}</td><td>${c.expiresAt || '—'}</td><td><span class="pill ${c.active ? 'on' : 'off'}">${c.active ? 'Active' : 'Off'}</span></td><td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-e="${c.id}">Edit</button> <button class="btn btn-danger btn-sm" data-d="${c.id}"><i class="fas fa-trash"></i></button></td></tr>`).join('') : '<tr><td colspan="7"><div class="empty"><i class="fas fa-ticket-alt"></i>No coupons yet</div></td></tr>'; };
+const load = async () => { list = (await Admin.api('/coupons')).coupons; draw(); };
+const openForm = (c) => { editId = c?.id || null; mt.textContent = c ? 'Edit coupon' : 'New coupon'; f_code.value = c?.code || ''; f_type.value = c?.type || 'percent'; f_value.value = c?.value || ''; f_min.value = c?.minOrder || 0; f_max.value = c?.maxUses || 0; f_exp.value = c?.expiresAt || ''; f_act.checked = c ? c.active !== false : true; md.classList.add('open'); };
+add.onclick = () => openForm(null);
+tb.onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.e) openForm(list.find(c => c.id === b.dataset.e)); if (b.dataset.d && confirm('Delete this coupon?')) { await Admin.api('/coupons/' + b.dataset.d, { method: 'DELETE' }); Admin.toast('Coupon deleted'); load(); } };
+cf.onsubmit = async (e) => { e.preventDefault(); try { await Admin.api(editId ? '/coupons/' + editId : '/coupons', { method: editId ? 'PUT' : 'POST', body: { code: f_code.value, type: f_type.value, value: f_value.value, minOrder: f_min.value, maxUses: f_max.value, expiresAt: f_exp.value, active: f_act.checked } }); md.classList.remove('open'); Admin.toast('Coupon saved'); load(); } catch (x) { Admin.toast(x.message, true); } };
+md.onclick = (e) => { if (e.target === md) md.classList.remove('open'); };
+load();
+})();
+</script></body></html>

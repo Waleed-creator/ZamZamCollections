@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Messages</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('messages', 'Messages', 'Enquiries from the contact form');
+const E = Admin.esc;
+const load = async () => {
+  const { messages } = await Admin.api('/messages');
+  page.innerHTML = messages.length ? messages.map(m => `<div class="msg ${m.read ? '' : 'unread'}"><header><b>${E(m.name)} <small>&lt;${E(m.email)}&gt;</small></b><small>${Admin.date(m.createdAt)}</small></header><p>${E(m.message)}</p>
+   <div style="margin-top:.7rem;display:flex;gap:.5rem"><a class="btn btn-ghost btn-sm" href="mailto:${E(m.email)}"><i class="fas fa-reply"></i> Reply</a><button class="btn btn-ghost btn-sm" data-r="${m.id}" data-v="${m.read ? 0 : 1}">${m.read ? 'Mark unread' : 'Mark read'}</button><button class="btn btn-danger btn-sm" data-d="${m.id}"><i class="fas fa-trash"></i></button></div></div>`).join('') : '<div class="card empty"><i class="fas fa-envelope"></i>No messages yet</div>';
+};
+page.onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.r) await Admin.api('/messages/' + b.dataset.r, { method: 'PUT', body: { read: b.dataset.v === '1' } });
+    if (b.dataset.d && confirm('Delete this message?')) await Admin.api('/messages/' + b.dataset.d, { method: 'DELETE' });
+    load();
+  } catch (x) { Admin.toast(x.message, true); }
+};
+load();
+
+})();
+</script></body></html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Subscribers</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('subscribers', 'Subscribers', 'People who subscribed from the website footer');
+const E = Admin.esc;
+let list = [];
+const load = async () => {
+  list = (await Admin.api('/subscribers')).subscribers;
+  page.innerHTML = list.length ? `<div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="cp"><i class="fas fa-copy"></i> Copy all emails (${list.length})</button><button class="btn btn-ghost btn-sm" id="csv"><i class="fas fa-download"></i> Download CSV</button></div>
+   <div class="card">${list.map(s => `<div class="msg"><header><b>${E(s.email)}</b><small>${Admin.date(s.createdAt)}</small></header><div style="margin-top:.5rem"><button class="btn btn-danger btn-sm" data-d="${s.id}"><i class="fas fa-trash"></i></button></div></div>`).join('')}</div>` : '<div class="card empty"><i class="fas fa-bell"></i>No subscribers yet</div>';
+};
+page.onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.id === 'cp') { await navigator.clipboard.writeText(list.map(s => s.email).join(', ')); return Admin.toast('Emails copied'); }
+    if (b.id === 'csv') {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['email,date\n' + list.map(s => s.email + ',' + s.createdAt.slice(0, 10)).join('\n')], { type: 'text/csv' }));
+      a.download = 'subscribers.csv'; a.click(); return;
+    }
+    if (b.dataset.d && confirm('Remove this subscriber?')) { await Admin.api('/subscribers/' + b.dataset.d, { method: 'DELETE' }); load(); }
+  } catch (x) { Admin.toast(x.message, true); }
+};
+load();
+
+})();
+</script></body></html>

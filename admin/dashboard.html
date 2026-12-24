@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZamZam Admin | Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"></head>
+<body><script src="/admin/assets/js/admin.js"></script><script>
+(async () => {
+
+const page = await Admin.init('dashboard', 'Dashboard', 'How your store is doing today');
+const s = await Admin.api('/stats'); const E = Admin.esc, M = Admin.money;
+const max = Math.max(1, ...s.daily.map(d => d.revenue)); const V = s.visitors, vmax = Math.max(1, ...V.daily.map(d => d.visitors));
+const card = (ic, cls, v, l) => `<div class="card stat"><div class="stat-icon ${cls}"><i class="fas ${ic}"></i></div><div><b>${v}</b><span>${l}</span></div></div>`;
+page.innerHTML = `
+<div class="grid stats">${card('fa-coins','',M(s.revenue),'Total revenue')}${card('fa-shopping-bag','blue',s.orders,'Orders')}${card('fa-clock','amber',s.pending,'Pending orders')}${card('fa-hourglass-half','amber',s.verifying,'Payments to verify')}${card('fa-users','green',s.customers,'Customers')}</div>
+<h3 class="sec-title"><i class="fas fa-eye"></i> Website visitors</h3>
+<div class="vis-wrap card">
+ <div class="vis-live"><span class="vis-dot"></span><div><b>${V.liveNow}</b><span>${V.liveNow === 1 ? 'person is' : 'people are'} on your website right now</span></div></div>
+ <div class="vis-cols">
+  ${[['Today', V.today], ['Last 7 days', V.week], ['Last 30 days', V.month], ['All time', V.total]].map(([t, x]) => `<div class="vis-col"><h4>${t}</h4><div class="vis-num"><b>${x.visitors.toLocaleString('en-PK')}</b><span>Visitors</span></div><div class="vis-num sm"><b>${x.views.toLocaleString('en-PK')}</b><span>Pages opened</span></div></div>`).join('')}
+ </div>
+ <p class="vis-help"><b>Visitors</b> = how many different people (browsers) came to the site; each person is counted once per day. <b>Pages opened</b> = every page they looked at, so it is always equal to or more than visitors.</p>
+</div>
+<div class="grid two" style="margin-bottom:1rem">
+ <div class="card"><h3>Last 14 days — day by day <small class="hint">(table: last 7 days)</small></h3><div class="bars">${V.daily.map(d => `<div class="bar" title="${d.visitors} visitors · ${d.views} pages opened"><em>${d.visitors || ''}</em><i style="height:${Math.round(d.visitors / vmax * 100)}%"></i>${new Date(d.date).toLocaleDateString('en-GB',{day:'numeric'})}</div>`).join('')}</div><p class="hint" style="margin-top:.6rem">Bar height = visitors that day (number on top). Day of month is shown below.</p>
+  <div class="table-wrap"><table class="vis-tbl"><thead><tr><th>Date</th><th class="r">Visitors</th><th class="r">Pages opened</th></tr></thead><tbody>${[...V.daily].reverse().slice(0, 7).map(d => `<tr><td>${new Date(d.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</td><td class="r"><b>${d.visitors}</b></td><td class="r">${d.views}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card"><h3>Most viewed pages (30 days)</h3>${V.topPages.length ? V.topPages.map(p => `<div class="vp"><div><span>${E(p.page === '/' ? 'Home page' : p.page)}</span><b>${p.views} views</b></div><i style="width:${Math.round(p.views / V.topPages[0].views * 100)}%"></i></div>`).join('') : '<div class="empty">No visits recorded yet</div>'}</div>
+</div>
+<div class="grid two">
+ <div class="card"><h3>Revenue — last 7 days</h3><div class="bars">${s.daily.map(d => `<div class="bar"><em>${d.revenue ? M(d.revenue) : ''}</em><i style="height:${Math.round(d.revenue / max * 100)}%"></i>${new Date(d.date).toLocaleDateString('en-GB',{weekday:'short'})}</div>`).join('')}</div></div>
+ <div class="card"><h3>Top products</h3>${s.topProducts.length ? s.topProducts.map(p => `<div class="list-row"><span>${E(p.name)}</span><b>${p.qty} sold</b></div>`).join('') : '<div class="empty">No sales yet</div>'}
+  <h3 style="margin-top:1.2rem">Low stock</h3>${s.lowStock.length ? s.lowStock.map(p => `<div class="list-row"><span>${E(p.name)}</span><b class="stock-low">${p.stock} left</b></div>`).join('') : '<div class="empty" style="padding:1rem">All products well stocked</div>'}</div>
+</div>
+<div class="card" style="margin-top:1rem"><h3>Recent orders <a class="btn btn-ghost btn-sm" href="/admin/orders">View all</a></h3><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>
+${s.recentOrders.length ? s.recentOrders.map(o => `<tr><td><b>${E(o.number)}</b></td><td>${E(o.customer.name)}</td><td>${Admin.date(o.createdAt)}</td><td>${M(o.total)}</td><td><span class="pill ${o.status}">${o.status}</span></td></tr>`).join('') : '<tr><td colspan="5"><div class="empty"><i class="fas fa-shopping-bag"></i>No orders yet</div></td></tr>'}</tbody></table></div></div>`;
+
+})();
+</script></body></html>
