@@ -876,8 +876,8 @@ body > header {
 .hero .cut img {
   object-fit: contain;
 }
-/* With both built-in photos the right side is one set: the jackets hang above, the sewn card sits right under them and the bag, perfume
-   and watch stand in front of it. All its sizes are shares of its width (cqw), so it stays joined on every screen. */
+/* With both built-in photos the right side is one set: the jackets hang above, the sewn card sits right under them and the bag, shoes,
+   belt and wallet stand in front of it. All its sizes are shares of its width (cqw), so it stays joined on every screen. */
 .hero-set .hero-hide {
   height: calc(min(100vw - 2rem, 34rem) * 0.72 + 1.75rem);
 }
