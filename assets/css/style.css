@@ -960,9 +960,17 @@ body > header {
   .hero-set .hero-pics {
     aspect-ratio: 100 / 76;
   }
-  /* the words start on the line of the rail */
+  /* the words start a little under the line of the rail, and never end below the card */
   .hero-set .hero-txt {
-    align-self: start;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: calc(var(--set) * 0.045);
+  }
+  .hero-set .hero-txt::before {
+    content: "";
+    flex: 1 1 0;
+    max-height: 2.2rem;
   }
   .hero-set h2 {
     font-size: calc(min(14.4cqw, 6.1rem, (var(--high) - 19rem) / 3.06) * var(--fit, 1));
