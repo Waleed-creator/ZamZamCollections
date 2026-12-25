@@ -86,7 +86,7 @@ test('delivery charge: 0 = never free, otherwise free from the amount', async ()
   await asAdmin('PUT', '/settings', { store: { ...store, freeShippingOver: 0 } });
   assert.equal((await order(id, 5)).order.shipping, 250);
   const cfg = await call('GET', '/config');
-  assert.doesNotMatch(JSON.stringify(cfg), /\{free\}/); assert.equal(cfg.site.marquee.length, 4);
+  assert.doesNotMatch(JSON.stringify(cfg), /\{free\}/);
   await asAdmin('PUT', '/settings', { store });
 });
 test('admin order update: tracking ships it, delivery marks COD as paid', async () => {
@@ -147,6 +147,16 @@ test('home page hero: shown from the settings, changed in Admin, nothing unsafe 
   assert.match(next, /class="hero-btn full" href="#catalog"/); assert.doesNotMatch(next, /javascript:|wa\.me|hero-note/);
   assert.match(first, /class="hero hero-set"/); assert.match(next, /class="hero" /);   // both built-in photos make one joined set; an own photo gets the framed look
   assert.equal((await call('PUT', '/settings', { hero })).status, 401);
+});
+test('strip under the hero: shown from the settings, changed in Admin, hidden when empty', async () => {
+  const strip = async () => ((await (await fetch(`http://localhost:${PORT}/`)).text()).match(/<section class="facts"[\s\S]*?<\/section>/) || [''])[0];
+  const first = await strip(), { site } = (await asAdmin('GET', '/settings')).settings;
+  assert.equal(first.match(/<li><svg/g).length, 4); assert.match(first, /<b>Premium Leather<\/b>/);
+  await asAdmin('PUT', '/settings', { site: { ...site, facts: [{ icon: 'constructor', title: '<i>New</i>', text: '' }, { icon: 'box', title: ' ' }] } });
+  const next = await strip();
+  assert.match(next, /<b>&lt;i&gt;New&lt;\/i&gt;<\/b><\/div><\/li><\/ul>/); assert.equal(next.match(/<path/g).length, 1);
+  await asAdmin('PUT', '/settings', { site: { ...site, facts: [] } });
+  assert.equal(await strip(), '');
 });
 test('a shop order can be tracked with 0300, +92300 or the email', async () => {
   const o = (await order(await watch({ stock: 2 }))).order;

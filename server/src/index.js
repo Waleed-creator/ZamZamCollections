@@ -98,14 +98,26 @@ const heroHtml = async () => {
     <div class="hero-pics"><figure class="hero-big${cut(h.img1)}"><img src="${url(h.img1)}" alt="${esc(h.alt1)}" fetchpriority="high" /></figure><figure class="hero-small${cut(h.img2)}"><img src="${url(h.img2)}" alt="${esc(h.alt2)}" /></figure>
       ${h.cardTitle && href(h.cardLink) ? `<a class="hero-note" ${href(h.cardLink)}><b>${esc(h.cardTitle)}</b>${h.cardText ? `<span>${esc(h.cardText)}</span>` : ''}${h.cardBtn ? `<u>${esc(h.cardBtn)}</u>` : ''}</a>` : ''}</div></div></section>`;
 };
+// the strip under the hero (Admin -> Site & Footer)
+const FACT_SVG = {
+  hide: '<path d="M8.2 2.9C9 4.3 10.4 5 12 5s3-.7 3.8-2.1l4.5 2.6c-1.1 1.7-1.1 3.3 0 4.9.6 1 .6 2.2 0 3.2-1.1 1.6-1.1 3.2 0 4.9l-4.5 2.6C15 19.7 13.6 19 12 19s-3 .7-3.8 2.1l-4.5-2.6c1.1-1.7 1.1-3.3 0-4.9-.6-1-.6-2.2 0-3.2 1.1-1.6 1.1-3.2 0-4.9z"/>',
+  needle: '<path d="M21.3 2.7 8.6 15.4M21.3 2.7l-4.2 1.5L7.7 13.6a1.27 1.27 0 0 0 1.8 1.8l9.4-9.4zM8.6 15.4c-2.6 2.6-5.8 1.2-5.8 3.7 0 3.3 7.2 2.6 9.5.3 1.9-1.9 5-2.1 7.7-.4"/>',
+  infinity: '<path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/>',
+  globe: '<path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+  box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7l8.7 5 8.7-5M12 22V12"/>',
+};
+const factsHtml = async () => {
+  const { facts } = (await getSettings().catch(() => ({ site: CT.SITE_DEFAULTS }))).site;
+  return facts.length ? `<section class="facts" aria-label="Why buy from us"><ul>${facts.map((f) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${FACT_SVG[f.icon]}</svg><div><b>${esc(f.title)}</b>${f.text ? `<span>${esc(f.text)}</span>` : ''}</div></li>`).join('')}</ul></section>` : '';
+};
 app.get('/', async (_q, res) => {
   let list = '';                                         // plain product links for search engines / no-JS visitors (the page replaces this with the full catalogue)
   try {
     const ps = (await db.col('products').all()).filter((p) => p.active !== false).slice(0, 80);
     list = '<noscript><ul>' + ps.map((p) => `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a> &mdash; Rs. ${Number(p.price || 0).toLocaleString('en-PK')}</li>`).join('') + '</ul></noscript>';
   } catch { /* page still works without it */ }
-  const hero = await heroHtml();
-  let html = indexTpl.replace('<!--HERO-->', () => hero);
+  const hero = await heroHtml(), facts = await factsHtml();
+  let html = indexTpl.replace('<!--HERO-->', () => hero).replace('<!--FACTS-->', () => facts);
   try { const site = (await getSettings()).site; html = loaderHtml(seoHtml(html, site), site); } catch { /* built-in title and description stay */ }
   res.type('html').send(html.replace(/__SITE_URL__/g, siteUrl()).replace('<!--GSC-->', gsc()).replace('<!--CATALOG-->', list));
 });

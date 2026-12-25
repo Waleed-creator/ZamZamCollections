@@ -1,4 +1,4 @@
-/* About Us section (home page): wording from Admin -> About Us, marquee strip from Admin -> Site & Footer, photos from Admin -> Appearance, live watch count, free-delivery amount and WhatsApp link. Read-only: it only reads /api/config and /api/products. */
+/* About Us section (home page): wording from Admin -> About Us, photos from Admin -> Appearance, live watch count, free-delivery amount and WhatsApp link. Read-only: it only reads /api/config and /api/products. */
 (function () {
   const sec = document.getElementById('about');
   const A = window.TWG_API;
@@ -65,14 +65,6 @@
     }
     counts = [...sec.querySelectorAll('[data-count]')]; paint(false);
   }
-  // marquee strip under the slider (Admin -> Site & Footer)
-  function applyMarquee(c) {
-    const items = c.site && c.site.marquee; if (!Array.isArray(items)) return;
-    const strip = document.querySelector('.marquee'), track = strip && strip.querySelector('.marquee-track'); if (!track) return;
-    strip.hidden = !items.length; if (!items.length) return;
-    track.textContent = '';
-    [0, 1].forEach(() => items.forEach((x) => { const sp = document.createElement('span'), i = document.createElement('i'); i.className = 'fas fa-circle'; sp.append(i, String(x).replace(/\{free\}/g, free(c))); track.append(sp); }));
-  }
 
   // photos, free delivery amount, WhatsApp number
   A.config().then((c) => {
@@ -86,7 +78,6 @@
       next.src = src(v);
     });
     try { applyText(c); } catch { /* the built-in wording stays */ }
-    try { applyMarquee(c); } catch { /* the built-in strip stays */ }
     if (c.freeShippingOver > 0) sec.querySelectorAll('[data-free]').forEach((el) => { el.textContent = A.money(c.freeShippingOver); });
     sec.querySelectorAll('a[data-wa]').forEach((a) => { if (c.whatsapp) a.href = 'https://wa.me/' + String(c.whatsapp).replace(/\D/g, ''); else a.hidden = true; });
   }).catch(() => {});

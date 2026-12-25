@@ -135,7 +135,7 @@ async function saveSettings(b) {
   await col.add(next, 'store'); cache = null;
   return getSettings();
 }
-const masked = (st) => { const j = st.payments.jazzcash; return { ...st, themeDefaults: THEME_DEFAULTS, heroDefaults: HERO_DEFAULTS, contactDefaults: CONTACT_DEFAULTS, aboutTextDefaults: CT.ABOUT_TEXT_DEFAULTS, policyDefaults: CT.POLICY_DEFAULTS, siteDefaults: CT.SITE_DEFAULTS, icons: CT.ICONS, payments: { ...st.payments, jazzcash: { ...j, password: '', salt: '', hasPassword: !!j.password, hasSalt: !!j.salt } }, production: PROD() }; };
+const masked = (st) => { const j = st.payments.jazzcash; return { ...st, themeDefaults: THEME_DEFAULTS, heroDefaults: HERO_DEFAULTS, contactDefaults: CONTACT_DEFAULTS, aboutTextDefaults: CT.ABOUT_TEXT_DEFAULTS, policyDefaults: CT.POLICY_DEFAULTS, siteDefaults: CT.SITE_DEFAULTS, icons: CT.ICONS, factIcons: CT.FACT_ICONS, payments: { ...st.payments, jazzcash: { ...j, password: '', salt: '', hasPassword: !!j.password, hasSalt: !!j.salt } }, production: PROD() }; };
 
 function directReady(j) {
   if (!j.enabled || j.mode !== 'direct') return false;

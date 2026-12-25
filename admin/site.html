@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/admin/assets/css/admin.css"><style>@media(max-width:760px){.rowg{grid-template-columns:1fr !important}}</style></head>
 <body><script src="/admin/assets/js/admin.js"></script><script>
 (async () => {
-const page = await Admin.init('site', 'Site & Footer', 'The strip under the slider, the footer, the "Owned by" card and what Google shows for your store.');
+const page = await Admin.init('site', 'Site & Footer', 'The strip under the hero, the footer, the "Owned by" card and what Google shows for your store.');
 const E = Admin.esc;
 const field = (label, inner, hint) => `<div class="field" style="margin:0 0 .8rem"><label>${label}</label>${inner}${hint ? `<small style="color:var(--muted);display:block;margin-top:.25rem">${hint}</small>` : ''}</div>`;
 const btn = (cls, attrs, text) => `<button type="button" class="btn ${cls} btn-sm" ${attrs}>${text}</button>`;
@@ -35,10 +35,11 @@ const bannerCard = (k, title, desc, def, hint) => { const cur = X[k], url = lpen
     <div style="display:flex;gap:.4rem;flex-wrap:wrap"><label class="btn btn-ghost btn-sm" style="cursor:pointer">Change banner<input type="file" data-lfile="${k}" accept="image/png,image/webp,image/jpeg" hidden></label>${btn('btn-ghost', `data-ldef="${k}"`, 'Use default')}</div>
     <small style="color:var(--muted);display:block;margin-top:.5rem">${hint}</small></div>`; };
 const draw = () => {
-  padStats();
+  padStats(); while (X.facts.length < 4) X.facts.push({ icon: S.factIcons[X.facts.length], title: '', text: '' });
   page.innerHTML = `<div style="max-width:980px">
-  <div class="card" style="margin-bottom:1rem"><h3>Strip under the slider</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The moving line of short messages. One message per line (up to 12). Write <b>{free}</b> to show your free-delivery amount. Empty = the strip is hidden.</p>
-    <textarea data-marquee rows="6" style="min-height:130px;width:100%;max-width:520px;padding:.8rem 1rem;font:inherit;border:1px solid var(--line,#e5e5e5);border-radius:10px">${E((X.marquee || []).join('\n'))}</textarea></div>
+  <div class="card" style="margin-bottom:1rem"><h3>Strip under the hero</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">Up to four short points with a small drawing, right under the big photo of the home page. Leave a title empty to remove that point; with no points the strip is hidden.</p>
+    ${X.facts.map((f, i) => `<div class="rowg" style="display:grid;grid-template-columns:130px 1fr 1.4fr;gap:0 .6rem">
+      ${field('Drawing', iconSel(`data-f="${i}" data-k="icon"`, f.icon, S.factIcons))}${field('Title', `<input data-f="${i}" data-k="title" value="${E(f.title)}" maxlength="30">`)}${field('Text', `<input data-f="${i}" data-k="text" value="${E(f.text)}" maxlength="50">`)}</div>`).join('')}</div>
 
   <div class="card" style="margin-bottom:1rem"><h3>Loading screen</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The screen visitors see for a moment while the store opens. You can set a different logo for light mode and dark mode. Best: a square-ish PNG or WebP with a transparent background. Without your own logo the built-in ZamZam logo is used.</p>
     ${field('Line under the logo', `<input data-x="loaderText" value="${E(X.loaderText)}" maxlength="60">`, 'Leave empty to hide the line')}
@@ -84,7 +85,7 @@ const take = () => {
   page.querySelectorAll('[data-x]').forEach((el) => { X[el.dataset.x] = el.type === 'checkbox' ? el.checked : el.value; });
   page.querySelectorAll('[data-s]').forEach((el) => { X.ownerStats[+el.dataset.s][el.dataset.k] = el.value; });
   page.querySelectorAll('[data-p]').forEach((el) => { X.points[+el.dataset.p][el.dataset.k] = el.value; });
-  const m = page.querySelector('[data-marquee]'); if (m) X.marquee = m.value.split('\n').map((t) => t.trim()).filter(Boolean);
+  page.querySelectorAll('[data-f]').forEach((el) => { X.facts[+el.dataset.f][el.dataset.k] = el.value; });
 };
 draw();
 page.addEventListener('change', (e) => {

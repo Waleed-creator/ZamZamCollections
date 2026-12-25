@@ -1,4 +1,4 @@
-// Texts that Admin can edit: About Us wording, the Policies page, the marquee strip, footer, "Owned by" card and the home-page search title.
+// Texts that Admin can edit: About Us wording, the Policies page, the strip under the hero, footer, "Owned by" card and the home-page search title.
 // Only wording lives here. Nothing in this file touches orders, payments, products or customers.
 const s = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const ICONS = ['gem', 'shipping-fast', 'wallet', 'headset', 'shield-alt', 'award', 'star', 'heart', 'clock', 'money-bill-wave', 'globe', 'truck', 'box-open', 'gift', 'undo-alt', 'check-circle', 'medal', 'tags', 'users', 'store', 'map-marker-alt', 'phone-alt', 'lock', 'handshake', 'thumbs-up', 'certificate'];
@@ -105,8 +105,14 @@ const cleanPolicies = (p) => {
   return { title: s(p.title, 80), updated: s(p.updated, 160), sections };
 };
 
+const FACT_ICONS = ['hide', 'needle', 'infinity', 'globe', 'box'];   // drawn in index.js
 const SITE_DEFAULTS = {
-  marquee: ['Cash on Delivery', 'Delivery across Pakistan', 'JazzCash · Easypaisa · Bank Transfer', 'Free delivery over {free}', 'WhatsApp support'],
+  facts: [
+    { icon: 'hide', title: 'Premium Leather', text: 'Real leather, chosen with care' },
+    { icon: 'needle', title: 'Artisan Crafted', text: 'Attention to every detail' },
+    { icon: 'infinity', title: 'Built to Last', text: 'Timeless style and strength' },
+    { icon: 'globe', title: 'Reliable Shipping', text: 'Delivered all over the world' },
+  ],
   seoTitle: 'ZamZam Collections | Premium Watches for Men, Women & Couples in Pakistan — Cash on Delivery',
   seoDesc: 'ZamZam Collections — buy premium watches for men and women online in Pakistan. Cash on Delivery, JazzCash, Easypaisa & bank transfer. Free delivery over Rs. 5,000. Open 24/7.',
   footAbout: 'Premium watches for men, women and couples, delivered across Pakistan.',
@@ -126,7 +132,7 @@ const SITE_DEFAULTS = {
   ],
 };
 const cleanSite = (x) => ({
-  marquee: (Array.isArray(x.marquee) ? x.marquee : String(x.marquee || '').split('\n')).map((t) => s(t, 70)).filter(Boolean).slice(0, 12),
+  facts: (Array.isArray(x.facts) ? x.facts : []).slice(0, 4).map((f) => ({ icon: FACT_ICONS.includes(f?.icon) ? f.icon : 'hide', title: s(f?.title, 30), text: s(f?.text, 50) })).filter((f) => f.title),
   seoTitle: s(x.seoTitle, 120), seoDesc: s(x.seoDesc, 200),
   footAbout: s(x.footAbout, 160), footFollow: s(x.footFollow, 80), subTitle: s(x.subTitle, 40), subText: s(x.subText, 80),
   loaderText: s(x.loaderText, 60), loaderLogoLight: imgOk(x.loaderLogoLight), loaderLogoDark: imgOk(x.loaderLogoDark),
@@ -158,4 +164,4 @@ function renderPolicies(p, v) {
       ${sec}`;
 }
 
-module.exports = { ICONS, ABOUT_TEXT_DEFAULTS, cleanAbout, POLICY_DEFAULTS, cleanPolicies, SITE_DEFAULTS, cleanSite, dropFree, renderPolicies, esc };
+module.exports = { ICONS, FACT_ICONS, ABOUT_TEXT_DEFAULTS, cleanAbout, POLICY_DEFAULTS, cleanPolicies, SITE_DEFAULTS, cleanSite, dropFree, renderPolicies, esc };
