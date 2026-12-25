@@ -39,7 +39,7 @@ const QUOTE_DEFAULTS = {
 const HERO_DEFAULTS = {
   img1: 'img/hero/leather-jackets-cut.webp', alt1: 'Three leather jackets in black, tan and dark brown on wooden hangers', img2: 'img/hero/leather-goods-cut.webp', alt2: 'Brown leather handbag with a pair of leather lace-up shoes, a rolled leather belt and a leather wallet',
   eyebrow: 'Leather garments and goods from Pakistan', title: 'Leather that\ngets better\nwith age',
-  text: 'Jackets, coats, bags, wallets and belts. Buy a single piece with cash on delivery in Pakistan, or ask us for a bulk or export price.',
+  text: 'Jackets, coats, bags, shoes, wallets and belts. Buy a single piece with cash on delivery in Pakistan, or ask us for a bulk or export price.',
   btn1: 'View Collection', link1: '#catalog', btn2: 'Ask on WhatsApp', link2: 'whatsapp',
   cardTitle: 'Buying in bulk?', cardText: 'Tell us the product, quantity and country.', cardBtn: 'Request a quote', cardLink: '/request-quote',
 };

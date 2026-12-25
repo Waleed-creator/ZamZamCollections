@@ -876,10 +876,10 @@ body > header {
 .hero .cut img {
   object-fit: contain;
 }
-/* With both built-in photos the right side is one set: the jackets hang above, the sewn card sits right under them and the bag, shoes,
+/* With both built-in photos the right side is one set: the jackets hang above, the sewn card covers their hems and the bag, shoes,
    belt and wallet stand in front of it. All its sizes are shares of its width (cqw), so it stays joined on every screen. */
 .hero-set .hero-hide {
-  height: calc(min(100vw - 2rem, 34rem) * 0.72 + 1.75rem);
+  height: calc(min(100vw - 2rem, 34rem) * 0.655 + 1.75rem);
 }
 .hero-set .hero-pics {
   container-type: inline-size;
@@ -887,7 +887,7 @@ body > header {
   height: auto;
   min-height: 0;
   max-height: none;
-  aspect-ratio: 100 / 94;
+  aspect-ratio: 100 / 87.5;
   margin: 1.9rem auto 1.75rem;
 }
 .hero-set .hero-big {
@@ -898,7 +898,7 @@ body > header {
   filter: drop-shadow(0 6px 8px rgba(var(--shade), 0.28));
 }
 .hero-set .hero-small {
-  inset: 39cqw -2.5cqw auto auto;
+  inset: 32.5cqw -2.5cqw auto auto;
   z-index: 1;
   width: 56cqw;
   height: 55.1cqw;
@@ -913,7 +913,9 @@ body > header {
   width: 76cqw;
   min-height: 33cqw;
   padding: 0.7rem 28cqw 0.7rem min(1.1rem, 4.6cqw);
-  box-shadow: 0 6px 10px -2px rgba(var(--shade), 0.28);
+  box-shadow:
+    0 -1px 9px rgba(20, 10, 4, 0.3),
+    0 6px 10px -2px rgba(var(--shade), 0.28);
 }
 .hero-set .hero-note span {
   text-wrap: balance;
@@ -948,7 +950,7 @@ body > header {
   .hero-set {
     --gap: clamp(1.5rem, 3.4vw, 3.5rem);
     --high: max(500px, 100vh - var(--nav-h) - var(--logo-h) - var(--top-h));
-    --set: min((100cqw - 2 * max(clamp(1rem, 4vw, 3rem), 50cqw - 720px) - var(--gap)) * 0.588, (var(--high) - 2.5rem) / 0.76); /* width of the photos */
+    --set: min((100cqw - 2 * max(clamp(1rem, 4vw, 3rem), 50cqw - 720px) - var(--gap)) * 0.588, (var(--high) - 2.5rem) / 0.71); /* width of the photos */
     container-type: inline-size;
   }
   .hero-set .hero-in {
@@ -956,9 +958,11 @@ body > header {
     align-content: center;
     gap: var(--gap);
     padding-block: 1.25rem;
+    position: relative;
+    top: calc(-1 * clamp(0px, (var(--high) - 2.5rem - var(--set) * 0.71) / 2, var(--set) * 0.025)); /* a little above the middle where there is room */
   }
   .hero-set .hero-pics {
-    aspect-ratio: 100 / 76;
+    aspect-ratio: 100 / 71;
   }
   /* the words start a little under the line of the rail, and never end below the card */
   .hero-set .hero-txt {
@@ -976,7 +980,7 @@ body > header {
     font-size: calc(min(14.4cqw, 6.1rem, (var(--high) - 19rem) / 3.06) * var(--fit, 1));
   }
   .hero-set .hero-small {
-    inset: 27.5cqw 4cqw auto auto;
+    inset: 22.5cqw 4cqw auto auto;
     width: 49cqw;
     height: 48.2cqw;
   }
