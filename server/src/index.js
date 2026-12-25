@@ -88,13 +88,14 @@ const heroHtml = async () => {
   const { hero: h, store } = await getSettings().catch(() => ({ hero: HERO_DEFAULTS, store: {} }));
   const url = (u) => esc(/^https?:/i.test(u) ? u : '/' + u.replace(/^\/+/, '')), wa = String(store.whatsapp || '').replace(/\D/g, '');
   const href = (l) => { const to = l !== 'whatsapp' ? l : wa && `https://wa.me/${wa}?text=${encodeURIComponent(`Hello ${store.name}, I have a question about your leather products.`)}`; return to && `href="${esc(to)}"${/^https?:/i.test(to) ? ' target="_blank" rel="noopener"' : ''}`; };
+  const cut = (u) => (/-cut\.webp$/.test(u) ? ' cut' : '');                                    // the built-in photos have no background, so they get no frame
   const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
   const btn = (t, l, main) => (!t || !href(l) ? '' : `<a class="hero-btn${main ? ' full' : ''}" ${href(l)}>${l === 'whatsapp' ? '<i class="fab fa-whatsapp" aria-hidden="true"></i>' : ''}<span>${esc(t).replace(/^(.+ )(WhatsApp)$/i, '<span class="hero-long">$1</span>$2')}</span>${main ? arrow : ''}</a>`);
   const lines = h.title.split('\n'), fit = Math.max(0.55, Math.min(1, 13 / Math.max(...lines.map((x) => x.length)))).toFixed(2);       // long lines get a smaller heading
-  return `<section class="hero" id="hero" aria-labelledby="heroTitle"><div class="hero-hide" aria-hidden="true"></div><div class="hero-in"><div class="hero-txt">
-      ${h.eyebrow ? `<p class="hero-eye">${esc(h.eyebrow)}</p>` : ''}<h2 id="heroTitle" style="--fit:${fit}">${lines.map((x) => `<span>${esc(x)}</span>`).join(' ')}</h2>${h.text ? `<p class="hero-text">${esc(h.text)}</p>` : ''}
+  return `<section class="hero${cut(h.img1) && cut(h.img2) ? ' hero-set' : ''}" id="hero" aria-labelledby="heroTitle"><div class="hero-hide" aria-hidden="true"></div><div class="hero-in"><div class="hero-txt">
+      ${h.eyebrow ? `<p class="hero-eye">${esc(h.eyebrow)}</p>` : ''}<h2 id="heroTitle" style="--fit:${fit}">${lines.map((x) => `<span>${esc(x)}</span>`).join(' ')}</h2>${h.text ? `<p class="hero-text">${esc(h.text).replace(/^[^.!?]+[.!?](?= )/, '<b>$&</b>')}</p>` : ''}
       <div class="hero-cta">${btn(h.btn1, h.link1, true)}${btn(h.btn2, h.link2)}</div></div>
-    <div class="hero-pics"><figure class="hero-big"><img src="${url(h.img1)}" alt="${esc(h.alt1)}" fetchpriority="high" /></figure><figure class="hero-small"><img src="${url(h.img2)}" alt="${esc(h.alt2)}" /></figure>
+    <div class="hero-pics"><figure class="hero-big${cut(h.img1)}"><img src="${url(h.img1)}" alt="${esc(h.alt1)}" fetchpriority="high" /></figure><figure class="hero-small${cut(h.img2)}"><img src="${url(h.img2)}" alt="${esc(h.alt2)}" /></figure>
       ${h.cardTitle && href(h.cardLink) ? `<a class="hero-note" ${href(h.cardLink)}><b>${esc(h.cardTitle)}</b>${h.cardText ? `<span>${esc(h.cardText)}</span>` : ''}${h.cardBtn ? `<u>${esc(h.cardBtn)}</u>` : ''}</a>` : ''}</div></div></section>`;
 };
 app.get('/', async (_q, res) => {

@@ -136,15 +136,16 @@ test('quote request: anyone sends it, only admin reads it, it becomes one export
   let last; for (let i = 0; i < 12; i++) last = await send(body); assert.equal(last.status, 429);
 });
 test('home page hero: shown from the settings, changed in Admin, nothing unsafe gets in', async () => {
-  const home = async () => (await (await fetch(`http://localhost:${PORT}/`)).text()).match(/<section class="hero"[\s\S]*?<\/section>/)[0];
+  const home = async () => (await (await fetch(`http://localhost:${PORT}/`)).text()).match(/<section class="hero[ "][\s\S]*?<\/section>/)[0];
   await asAdmin('PUT', '/settings', { store: { whatsapp: '+92 300 1112223' } });
   const first = await home();
-  assert.match(first, /<span>Leather that<\/span>/); assert.match(first, /src="\/img\/hero\/bag\.webp"/); assert.match(first, /href="https:\/\/wa\.me\/923001112223\?text=/);
+  assert.match(first, /<span>Leather that<\/span>/); assert.match(first, /src="\/img\/hero\/leather-jackets-cut\.webp"/); assert.match(first, /href="https:\/\/wa\.me\/923001112223\?text=/);
   const { hero } = (await asAdmin('GET', '/settings')).settings;
   await asAdmin('PUT', '/settings', { hero: { ...hero, title: 'Bags\n\n<b>Belts</b>', img1: 'javascript:alert(1)', img2: '/uploads/new.webp', link1: 'javascript:alert(1)', btn2: '', cardTitle: '' } });
   const next = await home();
-  assert.match(next, /<span>Bags<\/span> <span>&lt;b&gt;Belts&lt;\/b&gt;<\/span>/); assert.match(next, /src="\/img\/hero\/bag\.webp"/); assert.match(next, /src="\/uploads\/new\.webp"/);
+  assert.match(next, /<span>Bags<\/span> <span>&lt;b&gt;Belts&lt;\/b&gt;<\/span>/); assert.match(next, /src="\/img\/hero\/leather-jackets-cut\.webp"/); assert.match(next, /src="\/uploads\/new\.webp"/);
   assert.match(next, /class="hero-btn full" href="#catalog"/); assert.doesNotMatch(next, /javascript:|wa\.me|hero-note/);
+  assert.match(first, /class="hero hero-set"/); assert.match(next, /class="hero" /);   // both built-in photos make one joined set; an own photo gets the framed look
   assert.equal((await call('PUT', '/settings', { hero })).status, 401);
 });
 test('a shop order can be tracked with 0300, +92300 or the email', async () => {

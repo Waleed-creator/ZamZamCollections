@@ -516,7 +516,13 @@ body > header {
   display: grid;
   padding: 2rem var(--side) 0;
 }
+.hero-txt {
+  container-type: inline-size; /* the heading is sized by the room it has */
+}
 .hero-eye {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   margin-bottom: 1rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -524,9 +530,22 @@ body > header {
   letter-spacing: 0.04em;
   color: var(--accent-dark);
 }
+/* three stitches */
+.hero-eye::before {
+  content: "";
+  flex: none;
+  width: 48px;
+  height: 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='3'%3E%3Crect width='11' height='3' rx='1.5' fill='%23b08d57'/%3E%3C/svg%3E") repeat-x;
+}
+@container (max-width: 21.2rem) {
+  .hero-eye::before {
+    display: none;
+  }
+}
 .hero h2 {
   font-family: var(--head);
-  font-size: calc(clamp(2.35rem, 12vw, 3.9rem) * var(--fit, 1));
+  font-size: calc(min(14.4cqw, 4.6rem) * var(--fit, 1));
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.035em;
@@ -535,6 +554,16 @@ body > header {
 .hero h2 span {
   display: block;
 }
+/* the last line is cut out of the same leather */
+.hero h2 span:last-child:not(:first-child) {
+  background: linear-gradient(rgba(38, 16, 5, 0.22), rgba(38, 16, 5, 0.22)), url(/img/hero/leather-m.webp) center / 34rem;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="dark"] .hero h2 span:last-child:not(:first-child) {
+  background-image: linear-gradient(rgba(236, 172, 108, 0.5), rgba(236, 172, 108, 0.5)), url(/img/hero/leather-m.webp);
+}
 .hero-text {
   max-width: 31rem;
   margin: 1.15rem 0 1.6rem;
@@ -542,6 +571,10 @@ body > header {
   line-height: 1.65;
   color: var(--ink-2);
   text-wrap: pretty;
+}
+.hero-text b {
+  font-weight: 600;
+  color: var(--ink);
 }
 .hero-cta {
   display: flex;
@@ -567,14 +600,19 @@ body > header {
     color 0.35s var(--ease),
     border-color 0.35s var(--ease);
 }
+/* the main button is a sewn leather patch, light words in both themes */
 .hero-btn.full {
-  background: var(--ink);
-  color: var(--bg);
+  border-color: #3a1c0d;
+  background: linear-gradient(rgba(38, 16, 5, 0.42), rgba(38, 16, 5, 0.42)), #5a2f1c url(/img/hero/leather-m.webp) center / 26rem;
+  box-shadow: 0 6px 12px -4px rgba(var(--shade), 0.45);
+  color: #fff8ec;
 }
-[data-theme="dark"] .hero-btn.full {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #14110f;
+.hero-btn.full::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(236, 217, 180, 0.75);
+  border-radius: calc(var(--btn-r) - 2px);
 }
 /* same hover as Request Quote in the header */
 .hero-btn::before {
@@ -744,8 +782,13 @@ body > header {
     margin-bottom: 1.25rem;
     font-size: 0.86rem;
   }
+  @container (max-width: 23rem) {
+    .hero-eye::before {
+      display: none;
+    }
+  }
   .hero h2 {
-    font-size: calc(clamp(2.35rem, 5.25vw, 5.1rem) * var(--fit, 1));
+    font-size: calc(min(14.4cqw, 5.6rem) * var(--fit, 1));
   }
   .hero-text {
     margin: 1.4rem 0 2rem;
@@ -821,6 +864,137 @@ body > header {
 @media (min-width: 48em) and (max-width: 58.6875em) and (min-height: 30em) {
   .hero {
     --side: 1rem;
+  }
+}
+/* the built-in photos have no background, so they get no frame */
+.hero-big.cut,
+.hero-small.cut {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.hero .cut img {
+  object-fit: contain;
+}
+/* With both built-in photos the right side is one set: the jackets hang above, the sewn card sits right under them and the bag, perfume
+   and watch stand in front of it. All its sizes are shares of its width (cqw), so it stays joined on every screen. */
+.hero-set .hero-hide {
+  height: calc(min(100vw - 2rem, 34rem) * 0.72 + 1.75rem);
+}
+.hero-set .hero-pics {
+  container-type: inline-size;
+  width: min(100%, 34rem);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 100 / 94;
+  margin: 1.9rem auto 1.75rem;
+}
+.hero-set .hero-big {
+  inset: -6.8cqw 0 auto;
+  height: 80cqw;
+}
+.hero-set .hero-big img {
+  filter: drop-shadow(0 6px 8px rgba(var(--shade), 0.28));
+}
+.hero-set .hero-small {
+  inset: 39cqw -2.5cqw auto auto;
+  z-index: 1;
+  width: 56cqw;
+  height: 55.1cqw;
+  pointer-events: none; /* the card behind it stays clickable */
+}
+.hero-set .hero-note {
+  inset: auto auto 6cqw 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  width: 76cqw;
+  min-height: 33cqw;
+  padding: 0.7rem 28cqw 0.7rem min(1.1rem, 4.6cqw);
+  box-shadow: 0 6px 10px -2px rgba(var(--shade), 0.28);
+}
+.hero-set .hero-note span {
+  text-wrap: balance;
+}
+.hero-set .hero-note b {
+  font-size: clamp(0.9rem, 4.6cqw, 1.3rem);
+}
+.hero-set .hero-note span,
+.hero-set .hero-note u {
+  font-size: clamp(0.77rem, 3.6cqw, 1rem);
+}
+/* a little light behind the jackets, or the black one is lost on the dark page */
+[data-theme="dark"] .hero-set .hero-big::before {
+  content: "";
+  position: absolute;
+  inset: -4% -8% 0;
+  background: radial-gradient(closest-side, rgba(196, 160, 110, 0.34), transparent);
+}
+@media (min-width: 48em) {
+  .hero-set .hero-in {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  .hero-set .hero-hide {
+    height: auto;
+  }
+  .hero-set .hero-pics {
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (min-width: 58.7em) {
+  .hero-set {
+    --gap: clamp(1.5rem, 3.4vw, 3.5rem);
+    --high: max(500px, 100vh - var(--nav-h) - var(--logo-h) - var(--top-h));
+    --set: min((100cqw - 2 * max(clamp(1rem, 4vw, 3rem), 50cqw - 720px) - var(--gap)) * 0.588, (var(--high) - 2.5rem) / 0.76); /* width of the photos */
+    container-type: inline-size;
+  }
+  .hero-set .hero-in {
+    grid-template-columns: minmax(0, 1fr) var(--set);
+    align-content: center;
+    gap: var(--gap);
+    padding-block: 1.25rem;
+  }
+  .hero-set .hero-pics {
+    aspect-ratio: 100 / 76;
+  }
+  /* the words start on the line of the rail */
+  .hero-set .hero-txt {
+    align-self: start;
+  }
+  .hero-set h2 {
+    font-size: calc(min(14.4cqw, 6.1rem, (var(--high) - 19rem) / 3.06) * var(--fit, 1));
+  }
+  .hero-set .hero-small {
+    inset: 27.5cqw 4cqw auto auto;
+    width: 49cqw;
+    height: 48.2cqw;
+  }
+  .hero-set .hero-note {
+    bottom: 4.5cqw;
+    width: 74cqw;
+    min-height: 18.5cqw;
+    padding: 0.9rem 26cqw 0.9rem 1.5rem;
+  }
+  .hero-set .hero-note b {
+    font-size: clamp(1.05rem, 3.1cqw, 1.5rem);
+  }
+  .hero-set .hero-note span,
+  .hero-set .hero-note u {
+    font-size: clamp(0.84rem, 2.15cqw, 1.06rem);
+  }
+}
+@media (min-width: 48em) and (max-width: 75em) {
+  .hero-set .hero-cta {
+    gap: 0.5rem;
+  }
+  .hero-set .hero-btn {
+    padding: 0 0.9rem;
+  }
+  .hero-set .hero-long {
+    display: none;
   }
 }
 /* one calm entrance, once the loading screen is gone */

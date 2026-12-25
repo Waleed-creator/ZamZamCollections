@@ -35,9 +35,9 @@ const QUOTE_DEFAULTS = {
   intro: 'Buying from outside Pakistan, or in bulk? Tell us what you need and we will send you a price.',
   note: 'We will check your request and reply on WhatsApp or by email.',
 };
-// Home page hero. The three starting photos (bag, jacket, leather) are free CC0 pictures from rawpixel and StockSnap; the owner's own photos replace them in Admin -> Appearance
+// Home page hero. The two starting photos are AI-made (FLUX, Apache 2.0) and the leather behind them is a free CC0 picture from rawpixel; the owner's own photos replace them in Admin -> Appearance
 const HERO_DEFAULTS = {
-  img1: 'img/hero/bag.webp', alt1: 'Brown leather bag with two buckled straps', img2: 'img/hero/jacket.webp', alt2: 'Brown leather jacket seen from the back',
+  img1: 'img/hero/leather-jackets-cut.webp', alt1: 'Three leather jackets in black, tan and dark brown on wooden hangers', img2: 'img/hero/bag-perfume-watch-brown-cut.webp', alt2: 'Brown leather handbag, a glass perfume bottle and a watch with a leather strap',
   eyebrow: 'Leather garments and goods from Pakistan', title: 'Leather that\ngets better\nwith age',
   text: 'Jackets, coats, bags, wallets and belts. Buy a single piece with cash on delivery in Pakistan, or ask us for a bulk or export price.',
   btn1: 'View Collection', link1: '#catalog', btn2: 'Ask on WhatsApp', link2: 'whatsapp',
