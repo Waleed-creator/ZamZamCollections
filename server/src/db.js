@@ -42,7 +42,7 @@ function firestoreStore(cred) {
     transaction: (fn) => fs_.runTransaction((tx) => fn({
       async get(name, id) { const d = await tx.get(fs_.collection(name).doc(String(id))); return d.exists ? { id: d.id, ...d.data() } : null; },
       update(name, id, data) { tx.set(fs_.collection(name).doc(String(id)), data, { merge: true }); },
-      add(name, data) { const ref = fs_.collection(name).doc(); tx.set(ref, data); return { id: ref.id, ...data }; },
+      add(name, data, id) { const ref = id ? fs_.collection(name).doc(id) : fs_.collection(name).doc(); tx.set(ref, data); return { id: ref.id, ...data }; },
     })),
   };
 }
@@ -76,7 +76,7 @@ function fileStore() {
         const out = await fn({
           async get(name, id) { const v = rows(name)[id]; return v ? { id: String(id), ...v } : null; },
           update(name, id, data) { writes.push(() => { const { id: _d, ...clean } = data; rows(name)[id] = { ...rows(name)[id], ...clean }; }); },
-          add(name, data) { const id = newId(); writes.push(() => { rows(name)[id] = data; }); return { id, ...data }; },
+          add(name, data, id = newId()) { writes.push(() => { rows(name)[id] = data; }); return { id, ...data }; },
         });
         writes.forEach((w) => w()); if (writes.length) save();
         return out;
@@ -113,5 +113,7 @@ function withCache(store) {
   };
 }
 
+require('./config').validateProduction();
 const cred = loadCredential();
+if (!cred && process.env.NODE_ENV === 'production') throw new Error('Firebase credentials are required in production');
 module.exports = withCache(cred ? firestoreStore(cred) : fileStore());

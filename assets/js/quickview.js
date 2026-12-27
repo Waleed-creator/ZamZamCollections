@@ -1,4 +1,4 @@
-/* Quick view: click any watch card -> it opens bigger, with a small thumbnail card for every colour (and the free gift with its photo). */
+/* Quick view: click any item card -> it opens bigger, with a small thumbnail card for every colour (and the free gift with its photo). */
 (function () {
   const A = window.TWG_API; if (!A) return;
   const E = A.esc, M = A.money;
@@ -7,7 +7,7 @@
 
   function build() {
     wrap = document.createElement('div');
-    wrap.className = 'qv'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Watch details'); wrap.hidden = true;
+    wrap.className = 'qv'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Product details'); wrap.hidden = true;
     wrap.innerHTML = '<div class="qv-box"><button class="qv-x" type="button" aria-label="Close">&times;</button><div class="qv-body"></div></div>';
     document.body.appendChild(wrap);
     wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('.qv-x')) close(); });
@@ -37,7 +37,7 @@
         <div class="qv-price"><b id="qvPrice"></b><s id="qvWas"></s></div>
         ${colored ? `<div class="qv-cols"><p>Colour: <b id="qvColName"></b></p><div class="qv-thumbs" role="radiogroup" aria-label="Colour">${P.colors.map((c) => `<button type="button" role="radio" class="qv-th${c.stock <= 0 ? ' soldout' : ''}" data-color="${E(c.name)}" aria-label="${E(c.name)}${c.stock <= 0 ? ' — sold out' : ''}"><img src="${E(src(c.image || P.image))}" alt="" loading="lazy"><span>${E(c.name)}</span></button>`).join('')}</div></div>` : ''}
         <p class="pp-stock" id="qvStock"></p>
-        ${P.gift ? `<div class="qv-gift">${P.giftImage ? `<img src="${E(src(P.giftImage))}" alt="${E(P.gift)}" data-zoom="Free ${E(P.gift)}" title="Tap to enlarge">` : '<i class="fas fa-gift"></i>'}<div><b>Free ${E(P.gift)}</b><span>Included with this watch</span></div></div>` : ''}
+        ${P.gift ? `<div class="qv-gift">${P.giftImage ? `<img src="${E(src(P.giftImage))}" alt="${E(P.gift)}" data-zoom="Free ${E(P.gift)}" title="Tap to enlarge">` : '<i class="fas fa-gift"></i>'}<div><b>Free ${E(P.gift)}</b><span>Included with this item</span></div></div>` : ''}
         <div class="qv-buy"><div class="pp-qty"><button type="button" id="qvM" aria-label="Less">−</button><span id="qvQ">1</span><button type="button" id="qvP" aria-label="More">+</button></div>
           <button class="btn btn-primary" id="qvAdd" type="button"><i class="fas fa-shopping-cart"></i> Add to cart</button></div>
         <button class="btn btn-outline qv-buyb" id="qvBuy" type="button">Buy now</button>

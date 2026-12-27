@@ -3543,8 +3543,10 @@ section.products {
 }
 
 /* smooth page-to-page navigation */
-@view-transition {
-  navigation: auto;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 .navbar {
   view-transition-name: site-nav;

@@ -7,7 +7,7 @@
   let counts = [...sec.querySelectorAll('[data-count]')];
   let total = null, shown = false;
 
-  const fmt = (n) => n + '+';
+  const fmt = (n) => String(n);
   function paint(animate) {
     if (total === null) return;
     counts.forEach((el) => {
@@ -30,7 +30,7 @@
   // live number of watches in the store
   A.request('/products').then((d) => {
     total = (d.products || []).length;
-    if (!total) { total = null; return; }
+
     paint(false);                                   // exact number straight away; it counts up when the section scrolls into view
   }).catch(() => {});
 

@@ -42,12 +42,12 @@
  <div class="deal" id="deal" hidden></div>
  <div class="row2"><div class="field"><label>Stock <small class="hint" id="stockHint"></small></label><input id="f_stock" type="number" min="0" required></div>
   <div class="field"><label>Category <a href="/admin/categories" style="font-weight:400;color:var(--accent-dark)">(manage)</a></label><select id="f_cat">${Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div></div>
- <div class="field"><label>Also show in <small class="hint">optional — the watch stays in its category and also appears in these sections</small></label><div id="f_cols" style="display:flex;flex-wrap:wrap;gap:.5rem"></div></div>
+ <div class="field"><label>Also show in <small class="hint">optional — the item stays in its category and also appears in these sections</small></label><div id="f_cols" style="display:flex;flex-wrap:wrap;gap:.5rem"></div></div>
  <div class="row2"><div class="field"><label>Badge <small class="hint">optional</small></label><input id="f_badge" placeholder="New, Best seller..."></div>
   <div class="field"><label>Free gift <small class="hint">optional</small></label><input id="f_gift" placeholder="e.g. Bracelet, Chain, Strap"></div></div>
  <div class="field"><label>Free gift photo <small class="hint">optional — shown to customers next to the gift</small></label><div class="gift-up"><img id="f_giftPrev" alt="" hidden><div><input type="file" id="f_giftFile" accept="image/*"><button type="button" class="btn btn-sm" id="f_giftClr" hidden>Remove photo</button></div></div><input type="hidden" id="f_giftImg"></div>
  <div class="field"><label>Main image</label><input id="f_image" placeholder="Image URL or upload below"><input type="file" id="f_file" accept="image/*" style="margin-top:.5rem;padding:.5rem"></div>
- <div class="field"><label>Colours <small class="hint">optional — add this only if the same watch comes in different colours</small></label>
+ <div class="field"><label>Colours <small class="hint">optional — add this only if the same item comes in different colours</small></label>
   <div id="colList" class="col-list"></div>
   <button type="button" class="btn btn-ghost btn-sm" id="addCol"><i class="fas fa-plus"></i> Add colour</button>
   <p class="hint" style="margin-top:.4rem">Each colour has its own photo, stock and (optionally) its own price. Leave the colour price empty to use the selling price.</p></div>
@@ -122,6 +122,15 @@
         const showGift = () => { const u = f_giftImg.value; f_giftPrev.hidden = !u; f_giftClr.hidden = !u; if (u) f_giftPrev.src = Admin.img(u); };
         f_giftFile.onchange = () => { const f = f_giftFile.files[0]; if (f) { f_giftPrev.src = URL.createObjectURL(f); f_giftPrev.hidden = false; f_giftClr.hidden = false; } };
         f_giftClr.onclick = () => { f_giftImg.value = ""; f_giftFile.value = ""; f_giftPrev.hidden = true; f_giftClr.hidden = true; };
+        const colourValues = (c) => ({ name: c.name.trim(), hex: c.hex, price: Number(c.price) || 0, stock: Number(c.stock) || 0, image: c.image || "" });
+        const formValues = (image, giftImage, colors) => ({
+          name: f_name.value, price: Number(f_price.value), comparePrice: Number(f_cmp.value),
+          stock: Number(f_stock.value), category: f_cat.value, badge: f_badge.value,
+          gift: f_gift.value.trim(), giftImage: f_gift.value.trim() ? giftImage : "",
+          image, colors, description: f_desc.value, active: f_active.checked,
+          collections: [...ticks].filter((id) => id !== f_cat.value).sort()
+        });
+        let initial;
         const open = (p) => {
           editId = p ? p.id : null;
           mt.textContent = p ? "Edit product" : "Add product";
@@ -130,6 +139,7 @@
           fillCats(p?.category); ticks = new Set(p?.collections || []); drawTicks();
           f_image.value = p?.image || ""; f_desc.value = p?.description || ""; f_active.checked = p ? p.active !== false : true; f_file.value = "";
           cols = (p?.colors || []).map((c) => ({ ...c, price: c.price || "" })); drawCols(); dealHint();
+          initial = formValues(f_image.value, f_giftImg.value, cols.map(colourValues));
           md.classList.add("open");
         };
         document.getElementById("add").onclick = () => open(null);
@@ -194,10 +204,14 @@
             const colors = [];
             for (const c of cols) {
               if (!String(c.name).trim()) throw new Error("Give every colour a name (or remove the empty row)");
-              colors.push({ name: c.name.trim(), hex: c.hex, price: Number(c.price) || 0, stock: parseInt(c.stock, 10) || 0, image: c.file ? await upload(c.file) : c.image || "" });
+              colors.push({ ...colourValues(c), image: c.file ? await upload(c.file) : c.image || "" });
             }
-            const body = { name: f_name.value, price: f_price.value, comparePrice: f_cmp.value || 0, stock: f_stock.value, category: f_cat.value, badge: f_badge.value, gift: f_gift.value.trim(), giftImage: f_gift.value.trim() ? giftImage : "", image, colors, description: f_desc.value, active: f_active.checked };
-            body.collections = [...ticks].filter((id) => id !== f_cat.value);
+            const values = formValues(image, giftImage, colors);
+            const body = editId ? Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              JSON.stringify(value) !== JSON.stringify(initial[key]))) : values;
+            if (editId && (body.stock !== undefined || body.colors !== undefined)) {
+              body.expectedInventory = { stock: initial.stock, colors: initial.colors.map(c => [c.name, c.stock]) };
+            }
             await Admin.api(editId ? "/products/" + editId : "/products", { method: editId ? "PUT" : "POST", body });
             md.classList.remove("open");
             Admin.toast("Product saved");

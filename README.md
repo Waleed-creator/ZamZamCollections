@@ -1,4 +1,4 @@
-# ZamZam Collections — Watch Store (Pakistan)
+# ZamZam Collections — Leather Garments & Goods (Pakistan)
 
 Storefront + Admin panel + Node.js/Express backend with Firebase Firestore.
 Prices are in PKR. Payments: Cash on Delivery, JazzCash, Easypaisa, Bank Transfer.
@@ -14,8 +14,8 @@ npm start
 ```
 Store: http://localhost:3000 · Admin: http://localhost:3000/admin/
 
-First start creates the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), a sample coupon `WELCOME10` and, in LOCAL mode only, 60 sample watches. A Firebase store starts without products.
-Without Firebase credentials it runs in LOCAL mode (`server/data/db.json`) for testing.
+First start creates the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), a sample coupon `WELCOME10` and nine leather categories with photos. A fresh store starts with an empty product catalogue. Existing products stay available. An untouched, order-free local watch demo is archived in Admin.
+In development, without Firebase credentials it runs in LOCAL mode (`server/data/db.json`) for testing.
 `npm test` (in `server`) checks orders, stock, coupons and sign-in on a temporary local database. It never touches Firebase and never sends e-mail.
 
 ## Run it on a host (Hostinger etc.)
@@ -48,20 +48,20 @@ Fill `SMTP_HOST`, `SMTP_PORT`, `SMTP_ORDER_USER/PASS`, `SMTP_INFO_USER/PASS` in 
 - **Print order slip** (Admin → Orders → open order → *Print order*, and customers on *My Orders*). Prints the logo, order, customer, items, "COLLECT Rs …" for COD, tracking and a **QR code to the website**. No fixed paper size: it fills A4, A5 or an 80 mm receipt roll.
 - **Order tracking:** admin adds courier + tracking number (+ optional link) in the order. The customer sees it in *My Orders*, gets an email, and can use the public page `/track` (order number + phone number). Saving a tracking number on a "processing" order moves it to "shipped".
 - **Stock-aware cart:** the + button in the cart, product page and checkout stops at the real stock. The old fixed limit of 10 is gone — the limit is the stock.
-- **Colours:** Admin → Products → *Add colour*. Each colour has its own photo, stock and (optional) price. The product page shows swatches and changes photo/price/stock when a colour is picked. Product stock = total of all colours. Click any watch card → a bigger **quick view** opens with a small thumbnail card for every colour (the cards no longer show colour dots). Coloured watches' "Add to cart" / "Buy now" open the same quick view.
+- **Colours:** Admin → Products → *Add colour*. Each colour has its own photo, stock and (optional) price. The product page shows swatches and changes photo/price/stock when a colour is picked. Product stock = total of all colours. Category cards open the matching collection or a quote request. Product cards open the detail page with the selected colour.
 - **Sale price:** *Old price* + *Selling price* shows the old price crossed out with "-25% OFF".
 - **Free gift:** type e.g. "Bracelet" in *Free gift*. Upload a **photo of the gift** in the product form too. It shows (with its photo) on the card, quick view, product page, checkout, order, email and the printed slip (so you remember to pack it).
 - **Visitors:** Admin → Dashboard shows online now, visitors today / 7 days / all time, page views, a 14-day chart and the most viewed pages.
 - **Forgot password:** "Forgot Password?" in the sign-in box → email with a 30-minute, one-time link → `/reset-password`.
 - **SEO:** business structured data (Organization, WebSite, Store, 24/7 hours, social links), better titles/descriptions, product pages with price, availability, colours and ratings, breadcrumbs, sitemap with priorities, gzip compression. To verify in Google Search Console put the code in `GOOGLE_SITE_VERIFICATION`.
-- **Policies** rewritten for a Pakistani online watch store (shipping, tracking, returns, payments, offers & gifts, privacy, terms, contact).
+- **Policies** rewritten for a Pakistani online leather store (shipping, tracking, returns, payments, offers & gifts, privacy, terms, contact).
 
 ## Admin → Settings (payments and store details)
 Phone, address, WhatsApp, hours, social page names, delivery charge and every payment account.
 
 ## How payments work
 - **Cash on Delivery:** customer pays the courier. Marked "paid" automatically when you set the order to Delivered.
-- **JazzCash — Direct:** customer types their JazzCash number + last 6 digits of CNIC and approves on their phone with MPIN. Needs a JazzCash Merchant account. Use **Sandbox** first. The simulated "test" mode is never offered when `NODE_ENV=production`. (Not tested against the real gateway.)
+- **JazzCash — Direct:** customer types their JazzCash number + last 6 digits of CNIC and approves on their phone with MPIN. Needs a JazzCash Merchant account. The order stores its gateway reference before charging. An uncertain response keeps the order awaiting confirmation. The background inquiry or Admin → Orders → Re-check payment reconciles it. Use **Sandbox** first. The simulated "test" mode is never offered when `NODE_ENV=production`. (Not tested against the real gateway.)
 - **JazzCash / Easypaisa / Bank — Manual:** customer sends money to YOUR account and enters the Transaction ID. Admin → Orders → check it → set Payment status to **Paid**.
 - Card payments are not included.
 
@@ -69,7 +69,7 @@ Phone, address, WhatsApp, hours, social page names, delivery charge and every pa
 Photos are saved inside Firestore (max 700 KB each; the admin shrinks them automatically) and served from `/media/…`.
 
 ## Going live checklist
-1. `NODE_ENV=production`, strong `JWT_SECRET` and `ADMIN_PASSWORD`, `SITE_URL=https://yourdomain.com`.
+1. Set `NODE_ENV=production`, a random `JWT_SECRET` (at least 32 characters), `ADMIN_EMAIL`, a unique `ADMIN_PASSWORD` (at least 12 characters), Firebase credentials, and `SITE_URL=https://yourdomain.com`. Startup fails if the required credentials or the database check are missing.
 2. Delete the sample coupon `WELCOME10` (or edit it) in the admin.
 3. In Admin → Settings set JazzCash/Easypaisa/bank accounts.
 4. Place a real test order and check all emails (order@ / info@) arrive.

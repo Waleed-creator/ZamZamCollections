@@ -1,0 +1,70 @@
+[
+  {
+    "path": "aboutText.heading",
+    "value": "Watches for every wrist,"
+  },
+  {
+    "path": "aboutText.text1",
+    "value": "ZamZam Collections brings you carefully selected watches for men, women and couples, from classic leather and steel to gold-tone statement pieces, with clear photos and honest prices."
+  },
+  {
+    "path": "aboutText.chipLabel",
+    "value": "Watch Models"
+  },
+  {
+    "path": "aboutText.stats.0.label",
+    "value": "Watch Models"
+  },
+  {
+    "path": "aboutText.stats.0.text",
+    "value": "Men, ladies and couple collections"
+  },
+  {
+    "path": "site.seoTitle",
+    "value": "ZamZam Collections | Premium Watches for Men, Women & Couples in Pakistan — Cash on Delivery"
+  },
+  {
+    "path": "site.seoDesc",
+    "value": "ZamZam Collections — buy premium watches for men and women online in Pakistan. Cash on Delivery, JazzCash, Easypaisa & bank transfer. Free delivery over Rs. 5,000. Open 24/7."
+  },
+  {
+    "path": "site.footAbout",
+    "value": "Premium watches for men, women and couples, delivered across Pakistan."
+  },
+  {
+    "path": "site.ownerQuote",
+    "value": "“We started ZamZam Collections to bring stylish, reliable watches to every home in Pakistan — at honest prices, with service you can trust.”"
+  },
+  {
+    "path": "site.points.0.text",
+    "value": "Every watch is checked before it ships."
+  },
+  {
+    "path": "policies.sections.0.body",
+    "value": "ZamZam Collections is an online watch store in Pakistan. We sell watches for men and women and deliver them to your door across Pakistan. Our website is open **24/7** and you can reach us any time on WhatsApp, phone or email."
+  },
+  {
+    "path": "policies.sections.1.body",
+    "value": "We deliver across Pakistan through trusted courier companies. Orders are usually dispatched within 1–2 working days and delivered in 2–5 working days depending on your city. Remote areas may take a little longer.\n\nDelivery is **free on orders over {free}**. For smaller orders a delivery charge of {fee} applies. The exact amount is always shown at checkout before you place your order.\n\nPlease give a complete address and a mobile number that is reachable, because the courier will call you before delivery. Orders with a wrong address or an unreachable phone number may be delayed or returned.\n\n**Open the parcel in front of the courier** if you can, and tell us at once if the packing is torn or the watch looks damaged."
+  },
+  {
+    "path": "policies.sections.3.body",
+    "value": "If your watch arrives damaged, defective or different from what you ordered, contact us within **7 days of delivery** with your order number and clear photos or a short video. We will arrange a replacement or a refund after checking the problem.\n\nReturned items must be unused and in the original packaging with all accessories and any free gift that came with the order. Damage caused after delivery (water, drops, misuse) is not covered. Refunds for prepaid orders are sent to the same JazzCash, Easypaisa or bank account used for payment within 5–7 working days of approval.\n\nPlease keep in mind that watch colours can look slightly different on different screens; this alone is not a reason for return."
+  },
+  {
+    "path": "policies.sections.5.body",
+    "value": "Some watches come with a **free gift** (for example a bracelet or chain). The gift is shown on the product page and on your order, and is packed together with the watch. Free gifts are available while stock lasts and have no cash value.\n\nWhen a product shows an old price crossed out, the lower price is our current selling price. Coupon codes are limited to one per order, cannot be combined and may have a minimum order value or expiry date."
+  },
+  {
+    "path": "contact.intro",
+    "value": "Have a question about a watch, your order or delivery? Send us a message or chat on WhatsApp."
+  },
+  {
+    "path": "contact.faq.4.q",
+    "value": "Can I choose the colour of a watch?"
+  },
+  {
+    "path": "contact.faq.4.a",
+    "value": "Yes. Open the watch page and tap a colour. The price and stock are shown for each colour."
+  }
+]

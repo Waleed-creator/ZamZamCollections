@@ -21,7 +21,7 @@
           <div class="pc-price"><s class="was">${p.comparePrice > p.price ? M(p.comparePrice) : ''}</s><span class="price">${M(A.minPrice(p))}</span></div>
           <div class="pc-actions"><button class="add-to-cart" data-add="${p.id}" type="button" ${out ? 'disabled' : ''}>Add to cart</button><button class="buy-now-btn" data-buy="${p.id}" type="button" ${out ? 'disabled' : ''}>Buy now</button></div>
           <button class="pc-remove" data-rm="${p.id}" type="button">Remove</button></div></article>`;
-    }).join('')}</div>` : `<div class="co-card co-center empty-state"><i class="fas fa-heart"></i><h3>Your wishlist is empty</h3><p>Tap the heart on any watch to save it here.</p><a class="btn btn-primary" href="/">Browse watches</a></div>`);
+    }).join('')}</div>` : `<div class="co-card co-center empty-state"><i class="fas fa-heart"></i><h3>Your wishlist is empty</h3><p>Tap the heart on any item to save it here.</p><a class="btn btn-primary" href="/">Browse the collection</a></div>`);
   }
   root.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]'), buy = e.target.closest('[data-buy]');

@@ -16,8 +16,8 @@ const { settings: S } = await Admin.api('/settings');
 const DEF = S.aboutTextDefaults, ICONS = S.icons;
 let A = JSON.parse(JSON.stringify(S.aboutText));
 const TEXTS = [
-  ['title', 'Section title', 'About Us', 40], ['chipLabel', 'Small badge under the photos', 'Watch Models', 30],
-  ['heading', 'Heading (plain part)', 'Watches for every wrist,', 80], ['headingEm', 'Heading (italic part)', 'delivered across Pakistan.', 80],
+  ['title', 'Section title', 'About Us', 40], ['chipLabel', 'Small badge under the photos', 'Listed products', 30],
+  ['heading', 'Heading (plain part)', 'Leather for everyday use,', 80], ['headingEm', 'Heading (italic part)', 'delivered across Pakistan.', 80],
   ['btn1', 'First button text', 'Explore Collection', 30], ['link1', 'First button link', '#catalog', 200],
   ['btn2', 'WhatsApp button text', 'Chat on WhatsApp', 30], ['founderName', 'Signature name', 'Your name', 40], ['founderRole', 'Signature title', 'Founder', 40],
 ];
@@ -34,7 +34,7 @@ const draw = () => {
       <div style="margin-bottom:.8rem">${btn('btn-danger', `data-fdel="${i}"`, 'Delete')}</div></div>`).join('')}
     <div>${btn('btn-ghost', 'id="fAdd" ' + (A.feats.length >= 4 ? 'disabled' : ''), '<i class="fas fa-plus"></i> Add card')}</div></div>
 
-  <div class="card" style="margin-bottom:1rem"><h3>Number cards</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The 4 cards at the bottom (up to 4). Write <b>{count}</b> as the number to show how many watches your store has right now, updated automatically.</p>
+  <div class="card" style="margin-bottom:1rem"><h3>Number cards</h3><p style="color:var(--muted);font-size:.86rem;margin:.2rem 0 1rem">The 4 cards at the bottom (up to 4). Write <b>{count}</b> as the number to show how many itemes your store has right now, updated automatically.</p>
     ${A.stats.map((x, i) => `<div class="rowg" style="display:grid;grid-template-columns:170px 110px 1fr 1.5fr auto;gap:.6rem;align-items:end;margin-bottom:.5rem">
       ${field('Icon', iconSel(`data-s="${i}" data-k="icon"`, x.icon, ICONS))}${field('Number', `<input data-s="${i}" data-k="num" value="${E(x.num)}" maxlength="12">`)}${field('Label', `<input data-s="${i}" data-k="label" value="${E(x.label)}" maxlength="30">`)}${field('Small text', `<input data-s="${i}" data-k="text" value="${E(x.text)}" maxlength="70">`)}
       <div style="margin-bottom:.8rem">${btn('btn-danger', `data-sdel="${i}"`, 'Delete')}</div></div>`).join('')}

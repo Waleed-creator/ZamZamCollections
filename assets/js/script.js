@@ -1,44 +1,4 @@
 (function (run) { if (document.readyState !== 'loading') run(); else document.addEventListener('DOMContentLoaded', run); })(() => {
-    // Create mobile menu overlay
-    const mobileMenuOverlay = document.createElement('div');
-    mobileMenuOverlay.className = 'mobile-menu-overlay';
-    mobileMenuOverlay.innerHTML = `
-        <div class="mobile-menu">
-            <div class="menu-header">
-                <h2>Menu</h2>
-                <button class="close-menu" aria-label="Close menu">&times;</button>
-            </div>
-            <nav class="menu-items">
-                <a href="#hero" class="menu-item">Home</a>
-                ${(window.TWG_CATEGORIES || []).map(c => `<a href="#${c.productCount ? 'cat-' + c.id : 'catalog'}" class="menu-item">${TWG_API.esc(c.title)}</a>`).join('')}
-                <a href="#about" class="menu-item">About Us</a>
-                <a href="/track" class="menu-item">Track Order</a>
-                <a href="/manufacturing" class="menu-item">Manufacturing</a>
-                <a href="#contact" class="menu-item">Contact</a>
-                <a href="/request-quote" class="menu-item">Request Quote</a>
-            </nav>
-        </div>
-    `;
-    document.body.appendChild(mobileMenuOverlay);
-
-    // Menu toggle functionality
-    const menuToggle = document.querySelector('.menu-toggle');
-    const closeMenu = mobileMenuOverlay.querySelector('.close-menu');
-
-    const showMenu = (on) => {
-        mobileMenuOverlay.classList.toggle('active', on);
-        document.body.style.overflow = on ? 'hidden' : ''; // No page scrolling while the menu is open
-    };
-    const menuOpen = () => mobileMenuOverlay.classList.contains('active');
-
-    menuToggle.addEventListener('click', () => showMenu(true));
-    closeMenu.addEventListener('click', () => showMenu(false));
-
-    // Close menu when clicking outside, with Esc, or when the screen becomes wide enough for the full header (tablet turned sideways)
-    mobileMenuOverlay.addEventListener('click', (e) => { if (e.target === mobileMenuOverlay) showMenu(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) { showMenu(false); menuToggle.focus(); } });
-    window.matchMedia('(min-width: 48em) and (min-height: 30em)').addEventListener('change', () => { if (menuOpen()) showMenu(false); });
-
     // Profile Toggle
     const profileMenu = document.createElement('div');
     profileMenu.className = 'profile-menu';
@@ -66,9 +26,6 @@
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.profile-menu')) {
             profileMenu.classList.remove('active');
-        }
-        if (!e.target.closest('.mobile-menu') && !e.target.closest('.menu-toggle')) {
-            mobileMenuOverlay.classList.remove('active');
         }
     });
 
@@ -165,7 +122,7 @@
             const have = existingItem ? existingItem.quantity : 0;
             const lim = cartLimit({ id: productId, color: '' });
             if (have + 1 > lim) {
-                showNotification(lim <= 0 ? 'This watch is sold out' : `Only ${lim} in stock — you already have ${have} in your cart`, 'error');
+                showNotification(lim <= 0 ? 'This item is sold out' : `Only ${lim} in stock — you already have ${have} in your cart`, 'error');
                 cartOverlay.classList.add('active');
                 return;
             }
@@ -1738,34 +1695,6 @@
     `;
     document.body.appendChild(productDetailsOverlay);
 
-    // Define product descriptions for each product
-    const productDescriptions = {
-        1: "Experience luxury and innovation with the Alpine Ultra. This premium smartwatch features advanced health monitoring, seamless connectivity, and a stunning gold finish.",
-        2: "The Front Runner combines elegance with functionality. Its rose gold mesh band and square face make it a perfect accessory for any occasion.",
-        3: "Deep Diver is built for adventure. Water-resistant and durable, it's perfect for active lifestyles and outdoor activities.",
-        4: "The Criterium offers precision and style. Its digital display and sleek design make it ideal for both sports and casual wear.",
-        5: "Titan brings reliability and elegance together. Classic design meets modern technology in this versatile timepiece.",
-        6: "The Haylou Solar is energy-efficient and eco-friendly. Perfect for the environmentally conscious tech enthusiast.",
-        7: "Rose Gold edition combines luxury with smart features. Its elegant design makes it perfect for both formal and casual occasions.",
-        8: "Dany Classic offers timeless style with modern functionality. A perfect blend of traditional watchmaking and smart technology.",
-        9: "The Luna Rose combines elegance with smart technology. This premium ladies' smartwatch features a delicate rose gold finish, health tracking, and customizable watch faces.",
-        10: "Stella Glow brings sophistication to your wrist. With its crystal-embellished bezel and slim profile, it's perfect for both casual and formal occasions.",
-        11: "Aurora Pearl features a unique mother-of-pearl dial and advanced fitness tracking. Its elegant design is complemented by premium materials and smart features.",
-        12: "Crystal Elite offers luxury and functionality. The crystal-studded bezel and premium metal band make it a perfect accessory for the modern woman.",
-        13: "Pearl Dream combines classic elegance with modern technology. Features a mother-of-pearl dial, slim profile, and advanced health tracking capabilities.",
-        14: "Diamond Bliss showcases luxury at its finest with diamond-studded bezels, premium leather strap, and comprehensive smart features.",
-        15: "Sapphire Grace offers durability and style with its sapphire crystal glass, elegant design, and advanced fitness tracking.",
-        16: "Ruby Elegance is a limited edition timepiece featuring premium materials, sophisticated design, and cutting-edge smart technology.",
-        17: "Galaxy Pro represents the pinnacle of smartwatch innovation. Features a stunning AMOLED display, advanced health monitoring, and seamless connectivity.",
-        18: "Quantum X pushes boundaries with its revolutionary features. Includes quantum computing integration, holographic display, and next-gen health tracking.",
-        19: "Nova Elite combines futuristic design with cutting-edge technology. Features include AI assistance, advanced fitness tracking, and premium build quality.",
-        20: "Stellar Pro sets new standards in smart timepieces. Includes stellar navigation, advanced health metrics, and premium materials.",
-        21: "Apex Pro is our flagship smartwatch, featuring premium materials, advanced health tracking, and unmatched performance. Perfect for professionals and tech enthusiasts.",
-        22: "Zenith Max combines style with cutting-edge technology. Its sleek design and comprehensive features make it a favorite among our customers.",
-        23: "Velocity Ultra offers exceptional value with its advanced fitness tracking, long battery life, and premium build quality. A consistent best-seller.",
-        24: "Prime Elite delivers premium features in an elegant package. Its popularity stems from perfect balance of style, functionality, and reliability."
-    };
-
     // Make showProductDetails available globally
     window.showProductDetails = function(productId) {
         const product = getProductDetails(productId);
@@ -1786,7 +1715,7 @@
         detailsImage.alt = product.name;
         detailsTitle.textContent = product.name;
         detailsPrice.textContent = TWG_API.money(product.price);
-        detailsDescription.textContent = (window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId] && window.TWG_PRODUCTS[productId].description) || productDescriptions[productId] || product.description;
+        detailsDescription.textContent = (window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId] && window.TWG_PRODUCTS[productId].description) || product.description;
         stockStatus.textContent = product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'; stockStatus.style.color = product.stock > 0 ? '' : 'var(--danger)';
         skuSpan.textContent = TWG_API.sku(window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId] ? window.TWG_PRODUCTS[productId] : { id: productId });
         const _p = window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId]; categorySpan.textContent = ((window.TWG_CATEGORIES || []).find(c => _p && c.id === _p.category) || {}).name || '';
@@ -1820,23 +1749,6 @@
             stock: window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId] ? window.TWG_PRODUCTS[productId].stock : 10
         };
     }
-
-    // Add this after the menu click handlers
-    document.querySelectorAll('.menu-item[href^="#"]').forEach(item => {
-        item.addEventListener('click', (e) => {
-            e.preventDefault();
-            const targetId = item.getAttribute('href').slice(1);
-            const targetSection = document.getElementById(targetId);
-            
-            if (targetSection) {
-                showMenu(false);
-                
-                targetSection.scrollIntoView({
-                    behavior: 'smooth'
-                });
-            }
-        });
-    });
 
     // Developer modal functionality
     const developerName = document.querySelector('.developer-name');

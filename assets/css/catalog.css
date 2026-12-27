@@ -1,0 +1,359 @@
+/* ===== home page: Shop by category + Our collection ===== */
+.sc,
+section.products {
+  max-width: none;
+  padding: clamp(3rem, 6vw, 5rem) max(clamp(1rem, 4vw, 3rem), 50% - 720px) 0;
+}
+#catalog {
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+.sh {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.4vw, 2.7rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+/* the name of a group with a line of stitches behind it */
+.sc-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.6rem 0 1rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sc-group::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px dashed var(--accent);
+  opacity: 0.8;
+}
+.sc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc > .sh + .sc-row {
+  margin-top: 1.6rem;
+}
+.sc-tile {
+  display: block;
+  border-radius: 6px;
+}
+.sc-pic {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.sc-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+/* a leather tag, like the main button, that hangs from the bottom of the picture */
+.sc-tag {
+  position: relative;
+  margin: -1.4rem 0.55rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--btn-r);
+  background: linear-gradient(rgba(38, 16, 5, 0.42), rgba(38, 16, 5, 0.42)), #5a2f1c url(/img/hero/leather-m.webp) center / 26rem;
+  box-shadow: 0 4px 10px -4px rgba(var(--shade), 0.45);
+  color: #fff8ec;
+}
+.sc-tag::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(236, 217, 180, 0.7);
+  border-radius: calc(var(--btn-r) - 2px);
+}
+.sc-tag b {
+  display: block;
+  font-family: var(--head);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sc-tag small {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.76rem;
+  color: #f0dfc6;
+}
+.sc-tag svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--ease);
+}
+.sc-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .sc-tile:hover img {
+    transform: scale(1.045);
+  }
+  .sc-tile:hover .sc-tag svg {
+    transform: translateX(4px);
+  }
+}
+@media (max-width: 47.99em) {
+  .sc-row li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .sc-row li:last-child:nth-child(odd) .sc-pic {
+    aspect-ratio: 4 / 3;
+  }
+}
+@media (max-width: 26em) {
+  .sc-tag svg {
+    display: none;
+  }
+}
+@media (min-width: 48em) {
+  .sc-row {
+    grid-template-columns: repeat(var(--n), 1fr);
+    gap: clamp(0.75rem, 1.4vw, 1.25rem);
+  }
+  .sc-tag {
+    margin-inline: 0.7rem;
+  }
+}
+@media (min-width: 64em) {
+  .sc-tag {
+    padding: 0.7rem 1.05rem;
+  }
+  .sc-tag b {
+    font-size: 1.02rem;
+  }
+  .sc-tag small {
+    font-size: 0.82rem;
+  }
+}
+@media (min-width: 48em) and (max-width: 63.99em) {
+  .sc-tag svg {
+    display: none;
+  }
+}
+/* products */
+.pr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+.pr-head .filter-bar {
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 0.6rem;
+}
+.pr-head .filter-button,
+.pr-head .sort-select {
+  height: 44px;
+  font-size: 0.86rem;
+}
+.pr-head .sort-select {
+  width: 150px;
+}
+.pr-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.3rem calc(-1 * clamp(1rem, 4vw, 3rem)) 1.5rem;
+  padding: 3px clamp(1rem, 4vw, 3rem);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pr-tabs::-webkit-scrollbar {
+  display: none;
+}
+.pr-tabs button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 1.05rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--btn-r);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 0.9rem var(--font);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.pr-tabs small {
+  margin-left: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+.pr-tabs button:hover {
+  border-color: var(--accent);
+}
+.pr-tabs .on,
+.pr-tabs .on:hover {
+  border-color: #3a1c0d;
+  background: linear-gradient(rgba(38, 16, 5, 0.42), rgba(38, 16, 5, 0.42)), #5a2f1c url(/img/hero/leather-m.webp) center / 26rem;
+  color: #fff8ec;
+  font-weight: 600;
+}
+.pr-tabs .on::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(236, 217, 180, 0.7);
+  border-radius: calc(var(--btn-r) - 2px);
+}
+.pr-tabs .on small {
+  color: #f0dfc6;
+}
+.pr-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#products .product-grid {
+  gap: clamp(0.75rem, 1.4vw, 1.25rem);
+}
+#products .pc-media {
+  aspect-ratio: 4 / 5;
+  background: var(--surface-2);
+}
+#products .pc-badge {
+  background: #5a2f1c;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.76rem;
+}
+#products .pc-badge.out {
+  background: #6d655f;
+}
+#products .pc-body {
+  gap: 0.3rem;
+  padding: 0.95rem 1rem 1.05rem;
+}
+#products .pc-body h3 {
+  font-size: 1rem;
+  text-wrap: balance;
+}
+#products .pc-sub {
+  display: block !important; /* dark-mode.css hides it everywhere */
+}
+#products .pc-sub,
+#products .was {
+  color: var(--ink-2);
+}
+#products .pc-th {
+  flex-basis: 44px;
+  width: 44px;
+  height: 52px;
+}
+@media (max-width: 35em) {
+  #products .pc-th {
+    flex-basis: 38px;
+    width: 38px;
+    height: 46px;
+  }
+}
+#products .pc-th.on {
+  border-color: var(--accent);
+}
+#products .pc-price {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin: 0.4rem 0 0.75rem;
+}
+#products .pc-price .price {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.pc-left {
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #a4501c;
+}
+[data-theme="dark"] .pc-left {
+  color: #e5a070;
+}
+#products .quick-buy {
+  min-height: 44px;
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: 600 0.88rem var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#products .quick-buy:hover {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+  color: var(--surface);
+}
+/* a small badge, but easy to tap */
+#products .pc-rate::after,
+#products .pc-cn::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+#products .pc-cn {
+  position: relative;
+}
+#products .show-more {
+  min-height: 48px;
+  border-color: #3a1c0d;
+  background: #5a2f1c;
+  color: #fff8ec;
+  font: 600 0.92rem var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#products .show-more:hover {
+  background: #45210f;
+}
+.pr-none {
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--ink-2);
+}
+.pr-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(2rem, 5vw, 3.5rem) 1.25rem;
+  border: 1.5px dashed var(--accent);
+  border-radius: 6px;
+  text-align: center;
+}
+.pr-soon p {
+  max-width: 30rem;
+  color: var(--ink-2);
+}
+[data-theme="dark"] .sc-tile img,
+[data-theme="dark"] #products .pc-media img {
+  filter: brightness(0.86);
+}
+.pc-more[hidden] {
+  display: none;
+}

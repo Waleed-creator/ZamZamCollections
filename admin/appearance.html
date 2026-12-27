@@ -25,7 +25,7 @@ const preview = (m) => {
   document.getElementById('pv_' + m).innerHTML = `<div style="background:${t.bg};color:${t.ink};border:1px solid ${line};border-radius:14px;padding:14px;font-family:var(--font)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="letter-spacing:.25em;font-family:var(--head)">ZamZam</b><span style="font-size:.7rem;color:${muted}">MEN · LADIES · NEW</span></div>
     <div style="background:${t.surface};border:1px solid ${line};border-radius:14px;padding:12px"><div style="height:70px;border-radius:10px;background:${mix(t.bg, t.ink, .06)};margin-bottom:10px"></div>
-      <b style="font-size:.9rem">Alpine Ultra</b><div style="color:${accentDark};font-weight:600;margin:2px 0 10px;font-family:var(--head)">Rs. 31,200</div>
+      <b style="font-size:.9rem">Leather jacket</b><div style="color:${accentDark};font-weight:600;margin:2px 0 10px;font-family:var(--head)">Rs. 31,200</div>
       <div style="display:flex;gap:8px"><span style="flex:1;text-align:center;padding:8px;border-radius:10px;background:${t.ink};color:${t.bg};font-size:.75rem;font-weight:600">Add to Cart</span><span style="flex:1;text-align:center;padding:8px;border-radius:10px;background:${t.accent};color:#fff;font-size:.75rem;font-weight:600">Buy Now</span></div></div></div>`;
 };
 const sync = () => { preview('light'); preview('dark'); };
@@ -52,7 +52,7 @@ const uploadPhoto = async (file, maxW) => { const fd = new FormData(); fd.append
 
 // ---- About Us photos (shown on the home page) ----
 const AB = Object.assign({ img1: '', img2: '', img3: '' }, S.about || {});
-const ABDEF = { img1: '/img/watches/zzc-tank-cuir-brown-leather-10.webp', img2: '/img/watches/zzc-duo-noir-gold-black-12.webp', img3: '/img/watches/zzc-onyx-black-steel-03.webp' };
+const ABDEF = { img1: '/img/categories/men-jackets.webp', img2: '/img/categories/bags.webp', img3: '/img/categories/wallets.webp' };
 const ABSLOTS = [['img1', 'Large photo (left)', 'Tall photo. Best size 800 × 1000 px'], ['img2', 'Photo (right)', 'Tall photo. Best size 600 × 800 px'], ['img3', 'Small photo (bottom)', 'Almost square. Best size 600 × 600 px']];
 const abSrc = (k) => { const v = AB[k]; return v ? (/^https?:/i.test(v) ? v : '/' + v.replace(/^\/+/, '')) : ABDEF[k]; };
 const abFiles = {};

@@ -9,8 +9,8 @@ const slug = (v) => String(v || '').toLowerCase().replace(/&/g, ' and ').replace
 
 const ABOUT_TEXT_DEFAULTS = {
   title: 'About Us',
-  heading: 'Watches for every wrist,', headingEm: 'delivered across Pakistan.',
-  text1: 'ZamZam Collections brings you carefully selected watches for men, women and couples, from classic leather and steel to gold-tone statement pieces, with clear photos and honest prices.',
+  heading: 'Leather for everyday use,', headingEm: 'delivered across Pakistan.',
+  text1: 'Our collection includes leather jackets, coats and vests, alongside bags, wallets, belts, accessories and shoes. Choose a piece for yourself or tell us what you need for a bulk order.',
   text2: 'Order from your phone, pay on delivery, and track your parcel until it reaches your door.',
   feats: [
     { icon: 'gem', title: 'Premium Quality', text: 'Every piece is checked before dispatch.' },
@@ -20,9 +20,9 @@ const ABOUT_TEXT_DEFAULTS = {
   ],
   btn1: 'Explore Collection', link1: '#catalog', btn2: 'Chat on WhatsApp',
   founderName: '', founderRole: 'Founder',
-  chipLabel: 'Watch Models',
+  chipLabel: 'Listed products',
   stats: [
-    { icon: 'clock', num: '{count}', label: 'Watch Models', text: 'Men, ladies and couple collections' },
+    { icon: 'clock', num: '{count}', label: 'Listed products', text: 'Garments, footwear and accessories' },
     { icon: 'money-bill-wave', num: 'COD', label: 'Cash on Delivery', text: 'Pay when your order arrives' },
     { icon: 'globe', num: '24/7', label: 'Online Ordering', text: 'Order any time, from any device' },
     { icon: 'truck', num: 'PK', label: 'Nationwide Delivery', text: 'To every city across Pakistan' },
@@ -43,13 +43,13 @@ const POLICY_DEFAULTS = {
     {
       "id": "about",
       "title": "About ZamZam Collections",
-      "body": "ZamZam Collections is an online watch store in Pakistan. We sell watches for men and women and deliver them to your door across Pakistan. Our website is open **24/7** and you can reach us any time on WhatsApp, phone or email.",
+      "body": "ZamZam Collections is an online leather store in Pakistan. We sell leather garments and goods and deliver them to your door across Pakistan. Our website is open **24/7** and you can reach us any time on WhatsApp, phone or email.",
       "toc": "About us"
     },
     {
       "id": "shipping",
       "title": "Shipping & Delivery",
-      "body": "We deliver across Pakistan through trusted courier companies. Orders are usually dispatched within 1–2 working days and delivered in 2–5 working days depending on your city. Remote areas may take a little longer.\n\nDelivery is **free on orders over {free}**. For smaller orders a delivery charge of {fee} applies. The exact amount is always shown at checkout before you place your order.\n\nPlease give a complete address and a mobile number that is reachable, because the courier will call you before delivery. Orders with a wrong address or an unreachable phone number may be delayed or returned.\n\n**Open the parcel in front of the courier** if you can, and tell us at once if the packing is torn or the watch looks damaged.",
+      "body": "We deliver across Pakistan through trusted courier companies. Orders are usually dispatched within 1–2 working days and delivered in 2–5 working days depending on your city. Remote areas may take a little longer.\n\nDelivery is **free on orders over {free}**. For smaller orders a delivery charge of {fee} applies. The exact amount is always shown at checkout before you place your order.\n\nPlease give a complete address and a mobile number that is reachable, because the courier will call you before delivery. Orders with a wrong address or an unreachable phone number may be delayed or returned.\n\n**Open the parcel in front of the courier** if you can, and tell us at once if the packing is torn or the item looks damaged.",
       "toc": "Shipping"
     },
     {
@@ -61,7 +61,7 @@ const POLICY_DEFAULTS = {
     {
       "id": "returns",
       "title": "Returns & Replacements",
-      "body": "If your watch arrives damaged, defective or different from what you ordered, contact us within **7 days of delivery** with your order number and clear photos or a short video. We will arrange a replacement or a refund after checking the problem.\n\nReturned items must be unused and in the original packaging with all accessories and any free gift that came with the order. Damage caused after delivery (water, drops, misuse) is not covered. Refunds for prepaid orders are sent to the same JazzCash, Easypaisa or bank account used for payment within 5–7 working days of approval.\n\nPlease keep in mind that watch colours can look slightly different on different screens; this alone is not a reason for return.",
+      "body": "If your item arrives damaged, defective or different from what you ordered, contact us within **7 days of delivery** with your order number and clear photos or a short video. We will arrange a replacement or a refund after checking the problem.\n\nReturned items must be unused and in the original packaging with all accessories and any free gift that came with the order. Damage caused after delivery (water, drops, misuse) is not covered. Refunds for prepaid orders are sent to the same JazzCash, Easypaisa or bank account used for payment within 5–7 working days of approval.\n\nPlease keep in mind that product colours can look slightly different on different screens; this alone is not a reason for return.",
       "toc": "Returns"
     },
     {
@@ -73,7 +73,7 @@ const POLICY_DEFAULTS = {
     {
       "id": "offers",
       "title": "Offers, Discounts & Free Gifts",
-      "body": "Some watches come with a **free gift** (for example a bracelet or chain). The gift is shown on the product page and on your order, and is packed together with the watch. Free gifts are available while stock lasts and have no cash value.\n\nWhen a product shows an old price crossed out, the lower price is our current selling price. Coupon codes are limited to one per order, cannot be combined and may have a minimum order value or expiry date.",
+      "body": "Some items come with a **free gift** (for example a bracelet or chain). The gift is shown on the product page and on your order, and is packed together with the item. Free gifts are available while stock lasts and have no cash value.\n\nWhen a product shows an old price crossed out, the lower price is our current selling price. Coupon codes are limited to one per order, cannot be combined and may have a minimum order value or expiry date.",
       "toc": "Offers & gifts"
     },
     {
@@ -113,20 +113,20 @@ const SITE_DEFAULTS = {
     { icon: 'infinity', title: 'Built to Last', text: 'Timeless style and strength' },
     { icon: 'globe', title: 'Reliable Shipping', text: 'Delivered all over the world' },
   ],
-  seoTitle: 'ZamZam Collections | Premium Watches for Men, Women & Couples in Pakistan — Cash on Delivery',
-  seoDesc: 'ZamZam Collections — buy premium watches for men and women online in Pakistan. Cash on Delivery, JazzCash, Easypaisa & bank transfer. Free delivery over Rs. 5,000. Open 24/7.',
-  footAbout: 'Premium watches for men, women and couples, delivered across Pakistan.',
+  seoTitle: 'ZamZam Collections | Leather Garments & Goods from Pakistan — Cash on Delivery',
+  seoDesc: 'Explore leather jackets, coats, bags, shoes, belts and wallets from ZamZam Collections. Shop in Pakistan or request a price for a bulk or export order.',
+  footAbout: 'Leather garments and goods from Pakistan. Browse the collection or ask about a bulk order.',
   footFollow: 'Follow us for more info & latest offers',
   subTitle: 'Stay in the loop', subText: 'Subscribe for new arrivals & offers',
   loaderText: '', loaderLogoLight: '', loaderLogoDark: '',   // loading screen: line under the logo (empty = hidden) and optional own logos
   ownedBy: '',
   ownerTag: 'Founder & Owner', ownerName: '', ownerSub: 'ZamZam Collections · Pakistan', ownerPhoto: '',
-  ownerQuote: '“We started ZamZam Collections to bring stylish, reliable watches to every home in Pakistan — at honest prices, with service you can trust.”',
+  ownerQuote: '',
   ownerBanner: '', emailBanner: '',
   ownerCap: 'Founder', ownerReply: 'Usually replies within 24 hours', ownerFollow: 'For new arrivals & latest offers', ownerVerified: true,
   ownerStats: [{ v: '24/7', l: 'Support' }, { v: 'COD', l: 'Payment' }, { v: 'All PK', l: 'Delivery' }],
   points: [
-    { icon: 'gem', title: 'Quality first', text: 'Every watch is checked before it ships.' },
+    { icon: 'gem', title: 'Quality first', text: 'Every item is checked before it ships.' },
     { icon: 'truck', title: 'All Pakistan', text: 'Delivery to your door, Cash on Delivery available.' },
     { icon: 'headset', title: 'Real support', text: 'Talk to us directly on WhatsApp or phone, 24/7.' },
   ],

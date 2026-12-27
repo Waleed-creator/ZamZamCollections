@@ -24,7 +24,7 @@
   // products picked before coming here: ?cart=1 (from checkout) or ?product=ID&qty=2&color=Black (from a product page)
   const qs = new URLSearchParams(location.search), wa = A.config().catch(() => ({}));
   if (qs.get('cart')) window.TWG_SHOP.cart().slice(0, 50).forEach((i) => line(i.name, i.quantity, i.color || ''));
-  if (!box.children.length) line('', '', '');
+  if (!box.children.length) line((qs.get('item') || '').slice(0, 100), '', '');
   A.request('/categories').then(({ categories }) => categories.map((c) => c.name)).catch(() => []).then(async (cats) => {
     const products = (await A.request('/products').catch(() => ({ products: [] }))).products;
     $('#rqProducts').innerHTML = [...new Set([...cats, ...products.map((p) => p.name)])].map((n) => `<option value="${E(n)}">`).join('');

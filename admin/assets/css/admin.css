@@ -755,8 +755,10 @@ select.compact {
 }
 
 /* smooth page-to-page navigation: sidebar stays still, only the content fades */
-@view-transition {
-  navigation: auto;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 .sidebar {
   view-transition-name: admin-side;

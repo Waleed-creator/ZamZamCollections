@@ -16,7 +16,7 @@ async function call(method, url, body, { token, from = `10.0.${ip >> 8}.${ip++ &
 const asAdmin = (method, url, body) => call(method, url, body, { token: admin });
 const customer = { name: 'Test', email: 'test@example.com', phone: '03001234567', address: 'Street 1', city: 'Lahore' };
 const order = (productId, qty = 1, x = {}, opt) => call('POST', '/orders', { customer, items: [{ productId, qty, color: x.color }], paymentMethod: x.pay || 'cod', couponCode: x.coupon, payer: x.payer }, opt);
-const watch = async (b) => (await asAdmin('POST', '/products', { name: 'Watch', price: 1000, category: 'men', ...b })).product.id;
+const watch = async (b) => (await asAdmin('POST', '/products', { name: 'Watch', price: 1000, category: 'men-jackets', ...b })).product.id;
 const product = async (id) => (await call('GET', '/products/' + id)).product;
 const setOrder = (id, b) => asAdmin('PUT', '/orders/' + id, b);
 const coupon = async (code) => (await asAdmin('GET', '/coupons')).coupons.find((c) => c.code === code);
@@ -26,7 +26,7 @@ const settle = async (o) => { await sleep(4300); return call('GET', `/orders/${o
 
 before(async () => {
   server = spawn(process.execPath, ['-r', path.join(__dirname, 'slow-db.js'), path.join(__dirname, '..', 'src', 'index.js')], { env: {
-    PATH: process.env.PATH, PORT, DB_FILE: path.join(dir, 'db.json'), JWT_SECRET: 'test', ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'test-admin', SITE_URL: '',
+    PATH: process.env.PATH, NODE_ENV: 'test', PORT, DB_FILE: path.join(dir, 'db.json'), JWT_SECRET: 'test', ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'test-admin', SITE_URL: '',
     FIREBASE_SERVICE_ACCOUNT: '', FIREBASE_PROJECT_ID: '', SMTP_HOST: '' } });      // empty values win over the real .env
   server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
   for (let i = 0; i < 100 && !log.includes('running on'); i++) await sleep(100);
@@ -190,6 +190,71 @@ test('admin lists and public pages answer; private files do not', async () => {
   await call('POST', '/contact', { name: 'A', email: 'a@example.com', message: 'Hi' });
   assert.equal((await asAdmin('GET', '/messages/unread')).count, 1);
   assert.equal((await asAdmin('GET', '/stats')).status, 200);
-  for (const p of ['/', '/product/5', '/policies', '/checkout', '/track', '/manufacturing', '/request-quote', '/sitemap.xml', '/theme.css', '/admin/orders', '/admin/quotes']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 200, p);
+  const stocked = await watch({ stock: 1 });
+  for (const p of ['/', '/product/' + stocked, '/policies', '/checkout', '/track', '/manufacturing', '/request-quote', '/sitemap.xml', '/theme.css', '/admin/orders', '/admin/quotes']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 200, p);
   for (const p of ['/.env', '/server/.env', '/server/src/db.js', '/product/99999']) assert.equal((await fetch(`http://localhost:${PORT}${p}`)).status, 404, p);
+});
+
+test('checkout keeps large quantities, rejects invalid quantities and preserves stock on stale edits', async () => {
+  const id = await watch({ colors: [{ name: 'Brown', stock: 150 }] });
+  const o = await order(id, 120, { color: 'Brown' });
+  assert.equal(o.status, 201);
+  assert.deepEqual([o.order.items[0].qty, o.order.total], [120, 120000]);
+  await asAdmin('PUT', '/products/' + id, { description: 'New description' });
+  assert.equal((await product(id)).stock, 30);
+  const stale = await asAdmin('PUT', '/products/' + id, {
+    expectedInventory: { stock: 150, colors: [['Brown', 150]] }, colors: [{ name: 'Brown', stock: 145 }]
+  });
+  assert.equal(stale.status, 409);
+  assert.equal((await product(id)).colors[0].stock, 30);
+  for (const n of [0, -1, 1.2, 'oops']) assert.equal((await order(id, n, { color: 'Brown' })).status, 400);
+  const tooMany = await call('POST', '/orders', { customer, paymentMethod: 'cod', items: Array.from({ length: 51 }, () => ({ productId: id, qty: 1, color: 'Brown' })) });
+  assert.equal(tooMany.status, 400);
+  assert.equal((await product(id)).stock, 30);
+});
+
+test('an interrupted wallet charge keeps its reference and stock until inquiry confirms the payment', async () => {
+  const http = require('node:http');
+  let chargedRef, durable, inquiryRef, confirmed = false;
+  const gateway = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const fields = JSON.parse(Buffer.concat(chunks).toString());
+    if (req.url.endsWith('/DoMWalletTransaction')) {
+      chargedRef = fields.pp_TxnRefNo;
+      const data = JSON.parse(fs.readFileSync(path.join(dir, 'db.json')));
+      durable = Object.values(data.orders).some((o) => o.payment?.txnRef === chargedRef && o.paymentStatus === 'awaiting');
+      req.socket.destroy();
+      return;
+    }
+    inquiryRef = fields.pp_TxnRefNo;
+    res.end(JSON.stringify({ pp_Status: confirmed ? 'Completed' : 'Pending' }));
+  });
+  await new Promise((resolve) => gateway.listen(0, '127.0.0.1', resolve));
+  const settings = (jazzcash) => asAdmin('PUT', '/settings', { payments: { jazzcash } });
+  try {
+    await settings({ enabled: true, mode: 'direct', env: 'sandbox', merchantId: 'fixture', password: 'fixture', salt: 'fixture', baseUrl: 'http://127.0.0.1:' + gateway.address().port });
+    const id = await watch({ stock: 2 }), result = await order(id, 1, wallet);
+    assert.ok(durable); assert.equal(result.payment.state, 'pending');
+    const poll = () => call('GET', '/orders/' + result.order.id + '/pay-status?token=' + result.payment.token);
+    assert.equal((await poll()).state, 'pending');
+    assert.equal(inquiryRef, chargedRef);
+    assert.equal((await product(id)).stock, 1);
+    confirmed = true;
+    assert.equal((await poll()).state, 'paid');
+    assert.equal((await poll()).state, 'paid');
+    assert.equal((await product(id)).stock, 1);
+  } finally {
+    await settings({ enabled: true, mode: 'direct', env: 'mock' });
+    await new Promise((resolve) => gateway.close(resolve));
+  }
+});
+
+test('the nine leather categories have real photos and admin can replace a category photo', async () => {
+  const { categories } = await call('GET', '/categories');
+  assert.equal(categories.length, 9);
+  for (const cat of categories) assert.equal((await fetch(API.replace('/api', '/') + cat.image)).status, 200);
+  const update = await asAdmin('PUT', '/categories/vests', { image: '/img/categories/coats.webp' });
+  assert.equal(update.category.image, '/img/categories/coats.webp');
+  assert.equal((await call('GET', '/categories')).categories.find((c) => c.id === 'vests').image, '/img/categories/coats.webp');
 });

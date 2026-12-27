@@ -42,7 +42,7 @@
     put('phone', c.phone, 'tel:' + String(c.phone || '').replace(/[^\d+]/g, '').replace(/^0/, '+92'));
     put('address', c.address); put('hours', c.hours);
     sec.querySelector('.ct-help').hidden = !c.whatsapp;   // no WhatsApp number in Settings = no WhatsApp box
-    sec.querySelectorAll('a[data-wa]').forEach((a) => { if (c.whatsapp) a.href = 'https://wa.me/' + String(c.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent('Hello ZamZam Collections, I have a question about your watches.'); });
+    sec.querySelectorAll('a[data-wa]').forEach((a) => { if (c.whatsapp) a.href = 'https://wa.me/' + String(c.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent('Hello ZamZam Collections, I have a question about your leather products.'); });
     // topics
     const sel = document.getElementById('topic');
     if (sel && k.topics && k.topics.length) sel.innerHTML = k.topics.map((t) => `<option>${E(t)}</option>`).join('');

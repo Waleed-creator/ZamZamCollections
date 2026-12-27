@@ -2,7 +2,7 @@
   "name": "zamzam-collections-store",
   "version": "1.0.0",
   "private": true,
-  "description": "ZamZam Collections \u2014 watch store (storefront + admin + API)",
+  "description": "ZamZam Collections \u2014 leather goods store (storefront + admin + API)",
   "main": "server/src/index.js",
   "scripts": {
     "start": "node server/src/index.js",

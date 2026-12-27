@@ -1,4 +1,4 @@
-require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+if (process.env.NODE_ENV !== 'test') require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -170,7 +170,7 @@ const abs = (img) => (/^https?:/.test(img) ? img : `${siteUrl()}/${encodeURI(Str
 app.get('/sitemap.xml', safe(async (_q, res) => {
   const list = (await db.col('products').all()).filter((p) => p.active !== false);
   const u = (loc, pr, ch, last) => `<url><loc>${esc(loc)}</loc>${last ? `<lastmod>${esc(String(last).slice(0, 10))}</lastmod>` : ''}<changefreq>${ch}</changefreq><priority>${pr}</priority></url>`;
-  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), u(`${siteUrl()}/request-quote`, '0.6', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
+  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), u(`${siteUrl()}/manufacturing`, '0.6', 'monthly'), u(`${siteUrl()}/request-quote`, '0.6', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
 }));
 
@@ -181,17 +181,17 @@ app.get('/product/:id', safe(async (req, res) => {
   if (!p || p.active === false) return res.status(404).type('html').send(productTpl.replace('<!--SEO-->', '<title>Product not found | ZamZam Collections</title><meta name="robots" content="noindex">'));
   const brandName = env('SITE_NAME', 'ZamZam Collections');
   const sale = p.comparePrice > p.price ? ` Now Rs. ${p.price.toLocaleString('en-PK')} (was Rs. ${p.comparePrice.toLocaleString('en-PK')}).` : '';
-  const desc = esc(`${p.description || `${p.name} — premium watch from ${brandName}.`}${sale} Cash on Delivery across Pakistan.`.slice(0, 158));
+  const desc = esc(`${p.description || `${p.name} — from ${brandName}.`}${sale} Cash on Delivery across Pakistan.`.slice(0, 158));
   const url = `${siteUrl()}/product/${p.id}`;
   const rv = (await db.col('reviews').where('productId', p.id)).filter((x) => x.status !== 'pending');   // reviews waiting for approval are not counted
-  const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: [abs(p.image), ...(p.colors || []).map((c) => c.image && abs(c.image)).filter(Boolean)].slice(0, 6), description: p.description || `${p.name} watch`, sku: skuOf(p), mpn: skuOf(p),
+  const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: [abs(p.image), ...(p.colors || []).map((c) => c.image && abs(c.image)).filter(Boolean)].slice(0, 6), description: p.description || `${p.name}`, sku: skuOf(p), mpn: skuOf(p),
     brand: { '@type': 'Brand', name: brandName }, ...(p.colors?.length ? { color: p.colors.map((c) => c.name).join(', ') } : {}),
     ...(rv.length ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Math.round(rv.reduce((t, x) => t + x.rating, 0) / rv.length * 10) / 10, reviewCount: rv.length } } : {}),
     offers: { '@type': 'Offer', url, priceCurrency: 'PKR', price: p.price, priceValidUntil: new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10), itemCondition: 'https://schema.org/NewCondition',
       availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'Organization', name: brandName },
       shippingDetails: { '@type': 'OfferShippingDetails', shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PK' } } } };
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl() + '/' }, { '@type': 'ListItem', position: 2, name: p.name, item: url }] };
-  const seo = `<title>${esc(p.name)} Price in Pakistan | Buy Smart Watch | ${esc(brandName)}</title><meta name="description" content="${desc}">
+  const seo = `<title>${esc(p.name)} Price in Pakistan | ${esc(brandName)}</title><meta name="description" content="${desc}">
 <link rel="canonical" href="${url}"><meta property="og:type" content="product"><meta property="og:site_name" content="${esc(brandName)}"><meta property="og:title" content="${esc(p.name)} — Rs. ${p.price.toLocaleString('en-PK')}">
 <meta property="og:description" content="${desc}"><meta property="og:image" content="${esc(abs(p.image))}"><meta property="og:url" content="${url}">
 <meta property="product:price:amount" content="${p.price}"><meta property="product:price:currency" content="PKR"><meta name="twitter:card" content="summary_large_image">
@@ -208,8 +208,11 @@ app.use((err, _req, res, _next) => {
 const PORT = process.env.PORT || 3000;
 const pay = require('./payments');
 process.on('unhandledRejection', (e) => console.error('Background error:', e && e.message ? e.message : e));   // e.g. database quota: log it, keep the site running
-seed().catch((e) => console.error('Start-up check skipped:', e.message)).then(() => app.listen(PORT, () => {
+seed().then(() => app.listen(PORT, process.env.HOST, () => {
   setInterval(() => pay.sweep(), 2 * 60 * 1000);                  // settle wallet payments the customer never came back to
   console.log(`\nZamZam Collections running on http://localhost:${PORT}   (storage: ${db.mode})`);
   console.log(`Admin panel:   http://localhost:${PORT}/admin/\n`);
-}));
+})).catch((e) => {
+  console.error('Store startup failed:', e.message);
+  process.exit(1);
+});

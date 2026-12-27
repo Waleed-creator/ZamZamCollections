@@ -124,7 +124,7 @@ const cleanProduct = (b, partial = false) => {
 };
 const variant = (p, color) => (p.colors || []).find((c) => c.name === color);
 
-const MAX_REVIEWS_EACH = 5;   // reviews one customer may write for one watch
+const MAX_REVIEWS_EACH = 5;   // reviews one customer may write for one product
 const isLive = (x) => x.status !== 'pending';   // reviews with photos/video wait for admin approval; older reviews have no status and are live
 const ratingMap = async () => {
   const agg = {}; (await reviews.all()).filter(isLive).forEach((x) => { const a = (agg[x.productId] = agg[x.productId] || { s: 0, n: 0 }); a.s += x.rating; a.n++; });
@@ -157,18 +157,31 @@ r.post('/products', requireAdmin, wrap(async (req, res) => {
   res.status(201).json({ product: await products.add({ active: true, badge: '', sku: 'ZZC-' + nextId.padStart(3, '0'), ...p, createdAt: now() }, nextId) });
 }));
 r.put('/products/:id', requireAdmin, wrap(async (req, res) => {
-  if (!(await products.get(req.params.id))) return res.status(404).json({ error: 'Product not found' });
   const patch = cleanProduct(req.body, true);
   if (patch.category !== undefined) await checkCategory(patch.category);
-  if (patch.collections !== undefined || patch.category !== undefined) {         // a watch is never ticked for its own main category
-    const cur0 = await products.get(req.params.id);
-    patch.collections = await cleanCollections(patch.collections !== undefined ? patch.collections : cur0.collections, patch.category !== undefined ? patch.category : cur0.category);
-  }
-  if (patch.comparePrice !== undefined || patch.price !== undefined) {
-    const cur = await products.get(req.params.id), price = patch.price ?? cur.price, cmp = patch.comparePrice ?? cur.comparePrice ?? 0;
-    if (cmp && cmp <= price) patch.comparePrice = 0;
-  }
-  res.json({ product: await products.update(req.params.id, patch) });
+  const categoryIds = patch.collections !== undefined || patch.category !== undefined
+    ? new Set((await categories.all()).map((c) => c.id)) : null;
+  const product = await db.transaction(async (t) => {
+    const cur = await t.get('products', req.params.id);
+    if (!cur) throw bad('Product not found', 404);
+    const changes = { ...patch };
+    const expected = req.body.expectedInventory;
+    if (expected && (changes.stock !== undefined || changes.colors !== undefined)) {
+      const counts = (cur.colors || []).map((c) => [c.name, Number(c.stock) || 0]);
+      if (Number(cur.stock || 0) !== expected.stock || JSON.stringify(counts) !== JSON.stringify(expected.colors)) {
+        throw bad('Stock changed while this product was open. Reload the products page and check the latest quantities before saving.', 409);
+      }
+    }
+    if (categoryIds) changes.collections = (changes.collections ?? cur.collections ?? [])
+      .filter((id) => categoryIds.has(id) && id !== (changes.category ?? cur.category));
+    if (changes.comparePrice !== undefined || changes.price !== undefined) {
+      const compare = changes.comparePrice ?? cur.comparePrice;
+      if (compare && compare <= (changes.price ?? cur.price)) changes.comparePrice = 0;
+    }
+    if (Object.keys(changes).length) t.update('products', cur.id, changes);
+    return { ...cur, ...changes };
+  });
+  res.json({ product });
 }));
 r.delete('/products/:id', requireAdmin, wrap(async (req, res) => { await products.remove(req.params.id); res.json({ ok: true }); }));
 
@@ -269,7 +282,7 @@ r.post('/products/:id/reviews', requireAuth, wrap(async (req, res) => {
   const user = await users.get(req.auth.uid);
   const verified = (await orders.where('userId', user.id)).some((o) => o.status !== 'cancelled' && o.items.some((i) => i.productId === product.id));
   const mine = (await reviews.where('productId', product.id)).filter((x) => x.userId === user.id);
-  if (mine.length >= MAX_REVIEWS_EACH) throw bad(`You can write up to ${MAX_REVIEWS_EACH} reviews for one watch`);   // one customer can review the same watch several times, up to this limit
+  if (mine.length >= MAX_REVIEWS_EACH) throw bad(`You can write up to ${MAX_REVIEWS_EACH} reviews for one product`);   // one customer can review the same watch several times, up to this limit
   const media = await checkReviewMedia(req.body.media, user.id);
   // a review with photos/video waits for admin approval; a text-only review goes live at once (as before)
   const review = await reviews.add({ productId: product.id, userId: user.id, name: user.name, rating, comment, verified, ...(media.length ? { media, status: 'pending' } : {}), createdAt: now() });
@@ -357,6 +370,11 @@ r.get('/categories', optionalAuth, wrap(async (req, res) => {
   const list = sortCats(req.auth?.role === 'admin' ? cats : cats.filter((c) => c.active !== false));
   res.json({ categories: list.map((c) => ({ ...c, ...catFlags(c), productCount: ps.filter((p) => (p.category === c.id || (p.collections || []).includes(c.id)) && (req.auth?.role === 'admin' || p.active !== false)).length })) });
 }));
+function categoryImage(value) {
+  const image = str(value, 500);
+  if (image && !/^(?:\/?(?:img|media|uploads)\/[\w./%-]+|https?:\/\/[^\s<>"']+)$/i.test(image)) throw bad('Choose an uploaded image or enter an image URL');
+  return image;
+}
 r.post('/categories', requireAdmin, wrap(async (req, res) => {
   const name = str(req.body.name, 40);
   if (!name) throw bad('Enter a category name');
@@ -364,7 +382,7 @@ r.post('/categories', requireAdmin, wrap(async (req, res) => {
   let id = slugify(name) || 'category', n = 2;
   while (await categories.get(id)) id = `${slugify(name) || 'category'}-${n++}`;
   const all = await categories.all();
-  res.status(201).json({ category: await categories.add({ name, title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
+  res.status(201).json({ category: await categories.add({ name, image: categoryImage(req.body.image), title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
 }));
 r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const c = await categories.get(req.params.id);
@@ -372,6 +390,7 @@ r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const patch = {};
   if (req.body.name !== undefined) { patch.name = str(req.body.name, 40); if (!patch.name) throw bad('Enter a category name'); }
   if (req.body.title !== undefined) patch.title = str(req.body.title, 60) || patch.name || c.name;
+  if (req.body.image !== undefined) patch.image = categoryImage(req.body.image);
   if (req.body.group !== undefined) patch.group = str(req.body.group, 40);
   if (req.body.order !== undefined) patch.order = Number(req.body.order) || 0;
   if (req.body.active !== undefined) patch.active = req.body.active === true;
@@ -436,7 +455,8 @@ r.post('/orders', optionalAuth, wrap(async (req, res) => {
   if (!PHONE_RE.test(customer.phone)) throw bad('Enter a valid Pakistani mobile number, e.g. 03001234567');
   customer.phone = '0' + customer.phone.slice(-10);
 
-  const method = (await paymentMethods()).find((m) => m.id === req.body.paymentMethod);
+  const checkoutSettings = await getSettings();
+  const method = (await paymentMethods(checkoutSettings)).find((m) => m.id === req.body.paymentMethod);
   if (!method) throw bad('Please choose a payment method');
   const paymentRef = str(req.body.paymentRef, 60);
   if (method.needsRef && paymentRef.length < 6) throw bad('Enter the Transaction ID of your payment so we can verify it');
@@ -448,14 +468,18 @@ r.post('/orders', optionalAuth, wrap(async (req, res) => {
     payer = { mobile: '0' + mobile.slice(-10), cnic };
   }
 
-  const wanted = Array.isArray(req.body.items) ? req.body.items.slice(0, 50) : [];
+  const wanted = Array.isArray(req.body.items) ? req.body.items : [];
+  if (wanted.length > 50) throw bad('Use up to 50 product lines per order, or request a bulk quote.');
   if (!wanted.length) throw bad('Your cart is empty');
   const lines = new Map();                                     // same watch + same colour twice in the cart = one line
   for (const w of wanted) {
-    const k = String(w.productId) + '|' + str(w.color, 30), qty = Math.min(100, Math.max(1, parseInt(w.qty, 10) || 1));
+    const k = String(w.productId) + '|' + str(w.color, 30), qty = Number(w.qty);
+    if (!Number.isSafeInteger(qty) || qty < 1) throw bad('Enter a positive whole quantity for each item');
     const cur = lines.get(k); if (cur) cur.qty += qty; else lines.set(k, { productId: String(w.productId), color: str(w.color, 30), qty });
   }
-  const coupon = await findCoupon(req.body.couponCode), cfg = await publicConfig();
+  const gateway = payer ? checkoutSettings.payments.jazzcash : null;
+  const payment = gateway ? pay.prepare(payer.mobile, gateway) : null;
+  const coupon = await findCoupon(req.body.couponCode), cfg = checkoutSettings.store;
   // stock check, stock change, coupon use and the order itself are saved together or not at all
   let order = await db.transaction(async (t) => {
     const found = await readProducts(t, [...lines.values()]), items = []; let subtotal = 0;
@@ -478,22 +502,20 @@ r.post('/orders', optionalAuth, wrap(async (req, res) => {
     return t.add('orders', {
       history: [{ status: 'pending', at: now() }], number: orderNumber(), userId: req.auth?.uid || null, customer, items,
       subtotal, discount, couponCode: c ? c.code : '', couponId: c ? c.id : '', shipping, total: subtotal - discount + shipping,
-      paymentMethod: method.id, paymentRef, paymentStatus: method.mode === 'direct' ? 'awaiting' : method.id === 'cod' ? 'unpaid' : 'verifying', status: 'pending', createdAt: now(),
+      paymentMethod: method.id, paymentRef, ...(payment ? { payment } : {}), paymentStatus: method.mode === 'direct' ? 'awaiting' : method.id === 'cod' ? 'unpaid' : 'verifying', status: 'pending', createdAt: now(),
     });
   });
   if (method.mode !== 'direct') { mail.orderPlaced(order); return res.status(201).json({ order: publicOrder(order) }); }
 
   // Direct wallet payment: ask the wallet provider to send an approval request to the customer's phone
-  const pollToken = crypto.randomBytes(12).toString('hex');
   let result;
-  try { result = await pay.charge(order, payer); } catch (e) { result = { state: 'failed', message: e.message }; }
-  order = await orders.update(order.id, { payment: { provider: 'jazzcash', txnRef: result.txnRef || '', state: result.state, message: result.message || '', payerMobile: payer.mobile, pollToken } });
-  if (result.state === 'failed') {
-    await pay.settle(order, { state: 'failed', message: result.message });
-    throw bad(result.message || 'The payment could not be started. Please check your wallet number and try again.');
-  }
-  if (result.state === 'paid') order = await pay.settle(order, result);
-  res.status(201).json({ order: publicOrder(order), payment: { state: result.state === 'paid' ? 'paid' : 'pending', token: pollToken } });
+  try { result = await pay.charge(order, payer, gateway); }
+  catch { result = { state: 'pending', message: 'Waiting for confirmation from JazzCash' }; }
+  order = await pay.settle(order, result);
+  if (order.paymentStatus === 'failed') throw bad(order.payment.message || 'Payment was declined');
+  res.status(201).json({ order: publicOrder(order), payment: {
+    state: order.paymentStatus === 'paid' ? 'paid' : 'pending', token: payment.pollToken
+  } });
 }));
 // customer and products of a quote request or an export order: any country, and no shop prices
 const exportCustomer = (c) => {

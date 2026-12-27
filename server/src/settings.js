@@ -11,7 +11,7 @@ const THEME_DEFAULTS = {
 };
 
 const CONTACT_DEFAULTS = {
-  intro: 'Have a question about a watch, your order or delivery? Send us a message or chat on WhatsApp.',
+  intro: 'Have a question about an item, your order or delivery? Send us a message or chat on WhatsApp.',
   getTitle: 'Get in Touch', getText: 'We are open 24/7. Reach us any way you like.', followText: 'Follow us for new arrivals, offers & updates',
   formTitle: 'Send us a message', formText: "Fill in the form and we'll get back to you by email.", replyNote: 'We usually reply within 24 hours.',
   topics: ['General question', 'Order or delivery', 'Payment', 'Product or stock', 'Return or exchange', 'Other'],
@@ -27,7 +27,7 @@ const CONTACT_DEFAULTS = {
     { q: 'Do you deliver all over Pakistan?', a: 'Yes. We deliver to cities across Pakistan.' },
     { q: 'Is delivery free?', a: 'Delivery is free on orders over {free}. For smaller orders the delivery charge is shown at checkout before you pay.' },
     { q: 'How do I track my order?', a: 'Open Track Order, enter your order number and mobile number or email, and you will see where your parcel is.' },
-    { q: 'Can I choose the colour of a watch?', a: 'Yes. Open the watch page and tap a colour. The price and stock are shown for each colour.' },
+    { q: 'Can I choose the colour of an item?', a: 'Yes. Open the product page and tap a colour. The price and stock are shown for each colour.' },
   ],
 };
 const QUOTE_DEFAULTS = {
@@ -154,10 +154,10 @@ function methods(st) {
   if (b.enabled && (b.account || b.iban)) list.push({ id: 'bank', label: 'Bank Transfer', icon: 'fa-university', mode: 'manual', needsRef: true, account: [b.bankName, b.account, b.iban].filter(Boolean).join(' | '), title: b.title, note: 'Transfer the total amount to this bank account, then enter the transaction reference number below.' });
   return list;
 }
-async function paymentMethods() { return methods(await getSettings()); }
+async function paymentMethods(st) { return methods(st || await getSettings()); }
 async function publicConfig() {
   const st = await getSettings();
   const c = { ...st.store, about: st.about, aboutText: st.aboutText, site: st.site, contact: st.contact, quote: st.quote, currency: 'PKR', payments: methods(st) };
   return st.store.freeShippingOver > 0 ? c : CT.dropFree(c);
 }
-module.exports = { THEME_DEFAULTS, HERO_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig };
+module.exports = { CONTACT_DEFAULTS, THEME_DEFAULTS, HERO_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig };

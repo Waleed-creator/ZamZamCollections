@@ -36,7 +36,7 @@
     user = JSON.parse(localStorage.getItem('userData') || 'null') || {};
     if (A.token() && !user.email) { try { user = (await A.me()).user; } catch { /* not signed in */ } }
     lines = buildLines(); coupon = null; syncCart();
-    if (!lines.length) return panel(`<div class="empty-state"><i class="fas fa-shopping-cart"></i><h3>Nothing to check out</h3><p>${fromCart ? 'Your cart is empty.' : 'This watch is not available right now.'}</p><a class="btn btn-primary" href="/">Browse watches</a></div>`);
+    if (!lines.length) return panel(`<div class="empty-state"><i class="fas fa-shopping-cart"></i><h3>Nothing to check out</h3><p>${fromCart ? 'Your cart is empty.' : 'This item is not available right now.'}</p><a class="btn btn-primary" href="/">Browse the collection</a></div>`);
     if (!cfg.payments.length) return panel('<p class="empty-note">Checkout is not available right now. Please contact us.</p>');
     draw();
   }
@@ -44,7 +44,7 @@
   function draw() {
     root.innerHTML = `<h1 class="pg-title">Checkout</h1><div class="co-grid">
       <form id="ckForm" class="co-card" novalidate>
-        <p class="rq-link" style="margin-top:0">We deliver online orders inside Pakistan. Ordering from another country? <a href="/request-quote?${fromCart ? 'cart=1' : 'product=' + encodeURIComponent(buyId)}">Request a quote</a></p>
+        <p class="rq-link" style="margin-top:0">We deliver online orders inside Pakistan. Ordering from another country? <a id="ckQuote" href="/request-quote">Request a quote</a></p>
         <h4>Delivery details</h4>
         <div class="ck-row"><div class="ck-f"><label for="ck-name">Full name</label><input id="ck-name" autocomplete="name" required value="${E(user.name || '')}"></div>
           <div class="ck-f"><label for="ck-phone">Mobile number</label><input id="ck-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" required value="${E(user.phone || '')}"></div></div>
@@ -68,6 +68,11 @@
         <div class="co-qty"><button type="button" data-q="${i}:-1" aria-label="Less">−</button><span>${l.qty}</span><button type="button" data-q="${i}:1" aria-label="More" ${l.qty >= room(l) ? 'disabled' : ''}>+</button>${fromCart ? `<button type="button" class="co-rm" data-rm="${i}">Remove</button>` : ''}</div></div><b>${M(unit(l) * l.qty)}</b></div>`).join('');
     };
     const drawTotals = () => {
+      const selected = lines[0];
+      const params = new URLSearchParams(fromCart ? { cart: '1' } : {
+        product: selected.p.id, qty: selected.qty, color: selected.color
+      });
+      $('#ckQuote').href = '/request-quote?' + params;
       const t = calc();
       $('#ckTotals').innerHTML = `<div class="ck-line"><span>Subtotal</span><span>${M(t.sub)}</span></div>
         ${t.disc ? `<div class="ck-line ck-disc"><span>Coupon ${E(coupon.code)}</span><span>− ${M(t.disc)}</span></div>` : ''}
@@ -141,9 +146,9 @@
   }
   function waitView(order, token, p, wallet) {
     const w = String(wallet).replace(/\D/g, ''), shown = w.length >= 4 ? '••••••• ' + w.slice(-4) : '';
-    panel(`<div class="ck-wait"><div class="ck-spin"></div><h3>Approve on your phone</h3>
-      <p>We sent a payment request of <b>${M(order.total)}</b> to your ${E(p.label)} account <b>${E(shown)}</b>.</p>
-      <p>Open the ${E(p.label)} prompt and enter your <b>MPIN</b> to confirm.</p><p class="ck-small" id="ckWaitMsg">Waiting for your approval…</p></div>`);
+    panel(`<div class="ck-wait"><div class="ck-spin"></div><h3>Waiting for JazzCash confirmation</h3>
+      <p>Order <b>${E(order.number)}</b> · Payment of <b>${M(order.total)}</b> from your ${E(p.label)} account <b>${E(shown)}</b>.</p>
+      <p>If a prompt appears on your phone, approve it there. You can <a href="/track">track this order</a> with your order number.</p><p class="ck-small" id="ckWaitMsg">Waiting for your approval…</p></div>`);
     let secs = 0;
     const tick = async () => {
       secs += 3;

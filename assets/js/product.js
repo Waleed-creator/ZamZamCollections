@@ -52,7 +52,7 @@
     const colored = A.hasColors(product);
     if (colored && !color) { const w = new URLSearchParams(location.search).get('color'); color = (product.colors.find((c) => c.name === w) || product.colors.find((c) => c.stock > 0) || product.colors[0]).name; }
     const out = product.stock <= 0, off = A.offPct(product);
-    $('#crumbCat').textContent = CAT[product.category] || 'Watches'; $('#crumbName').textContent = product.name;
+    $('#crumbCat').textContent = CAT[product.category] || 'Collection'; $('#crumbName').textContent = product.name;
     $('#pp-root').innerHTML = `<div class="pp-grid">
       <div class="pp-img"><img id="ppImg" src="${E(src(A.imageOf(product, color)))}" alt="${E(product.name)}" draggable="false">${out ? '<span class="product-badge out">Sold out</span>' : off ? `<span class="product-badge">${off}% OFF</span>` : product.badge ? `<span class="product-badge">${E(product.badge)}</span>` : ''}</div>
       <div class="pp-info">
@@ -61,8 +61,8 @@
         <div class="pp-price-row"><div class="pp-price" id="ppPrice"></div><s class="pp-was" id="ppWas"></s><span class="pp-save" id="ppSave"></span></div>
         ${colored ? `<div class="pp-colors"><p>Colour: <b id="colName"></b></p><div class="pp-swatches">${product.colors.map((c) => `<button type="button" class="pp-sw qv-th${c.stock <= 0 ? ' soldout' : ''}" data-color="${E(c.name)}" title="${E(c.name)}${c.stock <= 0 ? ' — sold out' : ''}" aria-label="${E(c.name)}"><img src="${E(src(c.image || product.image))}" alt=""><span>${E(c.name)}</span></button>`).join('')}</div></div>` : ''}
         <p class="pp-stock" id="ppStock"></p>
-        ${product.gift ? `<div class="pp-gift">${product.giftImage ? `<img src="${E(src(product.giftImage))}" alt="${E(product.gift)}" data-zoom="Free ${E(product.gift)}" title="Click to enlarge">` : '<i class="fas fa-gift"></i>'}<div><b>Free gift: ${E(product.gift)}</b><span>Included with this watch at no extra cost</span></div></div>` : ''}
-        <p class="pp-desc">${E(product.description || 'A premium watch from ZamZam Collections.')}</p>
+        ${product.gift ? `<div class="pp-gift">${product.giftImage ? `<img src="${E(src(product.giftImage))}" alt="${E(product.gift)}" data-zoom="Free ${E(product.gift)}" title="Click to enlarge">` : '<i class="fas fa-gift"></i>'}<div><b>Free gift: ${E(product.gift)}</b><span>Included with this item at no extra cost</span></div></div>` : ''}
+        <p class="pp-desc">${E(product.description || 'From the ZamZam Collections range.')}</p>
         <div class="pp-buy">
           <div class="pp-qty"><button type="button" id="qm" aria-label="Less">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="More">+</button></div>
           <button class="btn btn-primary" id="addBtn"><i class="fas fa-shopping-cart"></i> Add to cart</button>
@@ -111,7 +111,7 @@
     if (!A.token()) { $('#rvForm').innerHTML = '<p class="rv-login">Want to share your experience? <a href="/#account">Sign in to write a review</a>.</p>'; return; }
     $('#rvForm').innerHTML = `<form class="rv-form"><h4>Write a review</h4>
       <div class="rv-stars" id="rvStars">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-v="${i}" aria-label="${i} stars">★</button>`).join('')}</div>
-      <textarea id="rvText" rows="3" maxlength="1000" placeholder="How is the watch? Quality, battery, delivery…" required></textarea>
+      <textarea id="rvText" rows="3" maxlength="1000" placeholder="How was the material, fit or delivery?" required></textarea>
       ${window.TWG_RM ? TWG_RM.form() : ''}
       <div class="ck-err" id="rvErr"></div><button class="btn btn-primary">Submit review</button></form>`;
     if (window.TWG_RM) TWG_RM.bind($('.rv-form'));
@@ -130,13 +130,13 @@
     const list = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
     if (!list.length) return;
     $('#related').hidden = false;
-    $('#relatedGrid').innerHTML = list.map((p) => { const off = A.offPct(p), out = p.stock <= 0, badge = out ? 'Sold out' : off ? off + '% OFF' : p.badge, sub = p.subtitle || ((CAT[p.category] || '') + ' watch');
+    $('#relatedGrid').innerHTML = list.map((p) => { const off = A.offPct(p), out = p.stock <= 0, badge = out ? 'Sold out' : off ? off + '% OFF' : p.badge, sub = p.subtitle || (CAT[p.category] || '');
       return `<article class="product-card pc"><div class="pc-media"><a href="/product/${p.id}"><img src="${E(src(p.image))}" alt="${E(p.name)}" loading="lazy" draggable="false"></a>${badge ? `<span class="pc-badge${out ? ' out' : ''}">${E(badge)}</span>` : ''}${p.reviewCount ? `<span class="pc-rate"><i class="fas fa-star"></i> ${p.rating}</span>` : ''}</div><div class="pc-body"><h3><a href="/product/${p.id}">${E(p.name)}</a></h3><p class="pc-sub">${E(sub)}</p><div class="pc-price"><s class="was">${p.comparePrice > p.price ? M(p.comparePrice) : ''}</s><span class="price">${M(A.minPrice(p))}</span></div><a class="quick-buy" href="/product/${p.id}">${out ? 'View Details' : 'Quick Buy'}</a></div></article>`; }).join('');
   }
 
   async function load() {
     try { product = (await A.request('/products/' + id)).product; }
-    catch { $('#pp-root').innerHTML = '<div class="pp-missing"><h1>Product not found</h1><p>This watch may have been removed.</p><a class="btn btn-primary" href="/">Back to store</a></div>'; return; }
+    catch { $('#pp-root').innerHTML = '<div class="pp-missing"><h1>Product not found</h1><p>This item may have been removed.</p><a class="btn btn-primary" href="/">Back to store</a></div>'; return; }
     try { (await A.request('/categories')).categories.forEach((c) => { CAT[c.id] = c.name; CATI[c.id] = c; }); } catch { /* optional */ }
     renderProduct(); renderReviews().catch(() => {}); renderRelated().catch(() => {});
   }
