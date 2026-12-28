@@ -31,11 +31,11 @@
   const mobileLinks = drawer.querySelector('nav'), close = drawer.querySelector('button');
   function fillMenu(categories) {
     const link = (label, href) => { const a = el('a', label, 'menu-item'); a.href = href; return a; };
-    mobileLinks.replaceChildren(link('Home', '/'), ...categories.map((c) => link(c.title || c.name, categoryHref(c))),
+    mobileLinks.replaceChildren(link('Home', '/'), link('Our Collections', '/collections'), ...categories.map((c) => link(c.title || c.name, categoryHref(c))),
       link('About Us', '/#about'), link('Track Order', '/track'), link('Manufacturing', '/manufacturing'),
       link('Contact', '/#contact'), link('Request Quote', '/request-quote'));
   }
-  const categoryHref = (c) => c.productCount ? '/#cat-' + encodeURIComponent(c.id) : '/request-quote?item=' + encodeURIComponent(c.name);
+  const categoryHref = (c) => '/collections/' + encodeURIComponent(c.id);
   fillMenu([]);
   let previousOverflow = '';
   function setMenu(open) {
@@ -62,7 +62,7 @@
     const groups = new Map();
     categories.forEach((c) => { const g = c.group || (c.asCheck ? 'Featured' : 'Shop by category'); groups.set(g, (groups.get(g) || []).concat(c)); });
     if (!groups.size) return;
-    const link = (c) => { const a = el('a', ''); a.href = categoryHref(c); a.append(el('span', c.name)); return a; };       // a category without products has no section yet
+    const link = (c) => { const a = el('a', ''); a.href = categoryHref(c); a.append(el('span', c.name)); return a; };
     document.getElementById('sfShop').replaceChildren(el('h4', 'Shop'), ...categories.map(link));
     panel.textContent = '';
     panel.style.setProperty('--cols', Math.min(groups.size, 3));
@@ -76,5 +76,6 @@
       });
       panel.append(col);
     });
+    const all = el('a', 'View all collections'); all.href = '/collections'; panel.append(all);
   }).catch(() => { /* the "View all products" link stays */ });
 })();

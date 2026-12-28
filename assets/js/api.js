@@ -73,33 +73,16 @@
   /* ---------- home page ---------- */
 
   const CAT_NAME = {};                                  // category id -> name (filled in by loadProducts)
-  const plural = (n) => n + (n === 1 ? ' product' : ' products');
-  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
   const url = (u) => esc(encodeURI(/^(https?:|\/)/i.test(u) ? u : '/' + u));
-
-  /* ---- Shop by category: one row of pictures per group (names, groups, order and pictures come from Admin -> Categories) ---- */
-  function tiles(categories, products) {
-    const groups = new Map();
-    categories.filter((c) => c.asMain).forEach((c) => { const g = c.group || 'More'; groups.set(g, (groups.get(g) || []).concat(c)); });
-    if (!groups.size) return '';
-    const tile = (c) => {
-      const n = c.productCount, img = c.image || (products.find((p) => p.category === c.id) || {}).image;
-      return `<li class="reveal"><a class="sc-tile" href="${n ? '#cat-' + esc(c.id) : '/request-quote?item=' + encodeURIComponent(c.name)}">
-        <span class="sc-pic">${img ? `<img src="${url(img)}" alt="" loading="lazy" draggable="false" width="448" height="560">` : ''}</span>
-        <span class="sc-tag"><span><b>${esc(c.name)}</b><small>${n ? plural(n) : 'Ask for a price'}</small></span>${ARROW}</span></a></li>`;
-    };
-    const cols = (n) => Math.max(3, n <= 5 ? n : Math.min(5, Math.ceil(n / 2)));
-    return `<section class="sc" aria-labelledby="scTitle"><h2 class="sh" id="scTitle">Shop by category</h2>
-      ${[...groups].map(([g, list]) => `${groups.size > 1 ? `<h3 class="sc-group"><span>${esc(g)}</span></h3>` : ''}<ul class="sc-row" style="--n:${cols(list.length)}">${list.map(tile).join('')}</ul>`).join('')}</section>`;
-  }
 
   /* ---- Products: one grid, the buttons above it pick the category ---- */
   function card(p, i) {
     const id = Number(p.id), out = p.stock <= 0, href = `/product/${id}`, off = A.offPct(p), from = p.price;
+    const image = p.image || p.colors?.find((c) => c.image)?.image;
     const badge = out ? 'Sold out' : (off ? `${off}% off` : p.badge);
     return `<article class="product-card pc reveal${out ? ' is-out' : ''}" style="--i:${i % 4}" data-id="${id}" data-price="${from}" data-i="${i}" data-t="${esc(p.createdAt || '')}" data-cats="${esc([p.category, ...(p.collections || [])].join(' '))}">
       <div class="pc-media">
-        <a href="${href}" aria-label="${esc(p.name)}"><img src="${url(p.image)}" alt="${esc(p.name)}" loading="lazy" draggable="false" width="600" height="750"></a>
+        <a href="${href}" aria-label="${esc(p.name)}">${image ? `<img src="${url(image)}" alt="" loading="lazy" draggable="false" width="600" height="750">` : ''}</a>
         <button type="button" class="wishlist-btn" data-wish="${id}" aria-label="Add to wishlist"><i class="fas fa-heart"></i></button>
         ${badge ? `<span class="pc-badge${out ? ' out' : ''}">${esc(badge)}</span>` : ''}
         ${p.reviewCount ? `<a class="pc-rate" href="${href}#reviews" aria-label="Rated ${p.rating} out of 5"><i class="fas fa-star"></i> ${p.rating}</a>` : ''}
@@ -115,9 +98,7 @@
     </article>`;
   }
   const LIMIT = 12;                                      // cards shown first; "Show more" reveals the rest
-  const shop = (categories, products) => (!products.length
-    ? `<section class="products" id="products"><div class="pr-soon"><h2 class="sh">New pieces are on the way</h2><p>Tell us the product, quantity and country, and we will send you a price.</p><a class="hero-btn full" href="/request-quote"><span>Request a quote</span>${ARROW}</a></div></section>`
-    : `<section class="products" id="products" aria-labelledby="prTitle">
+  const shop = (categories, products) => `<section class="products" id="products" aria-labelledby="prTitle">
       <div class="pr-head"><h2 class="sh" id="prTitle">Our collection</h2>
         <div class="filter-bar"><button class="filter-button" type="button" aria-pressed="false">In stock</button>
         <label class="sort-wrap"><span class="sr-only">Sort products</span><select class="sort-select" aria-label="Sort products"><option value="default">Sort by</option><option value="price-low">Price: Low to High</option><option value="price-high">Price: High to Low</option><option value="newest">Newest</option></select></label></div></div>
@@ -125,7 +106,7 @@
       <div class="product-grid">${products.map(card).join('')}</div>
       <p class="pr-none" hidden>Nothing here is in stock right now.</p>
       <div class="pc-more"><button type="button" class="show-more"></button></div>
-    </section>`);
+    </section>`;
 
   function wireShop() {
     const sec = document.getElementById('products'), grid = sec && sec.querySelector('.product-grid'); if (!grid) return;
@@ -149,7 +130,7 @@
       const button = e.target.closest('[data-wish]');
       if (!button || !window.toggleWishlist) return;
       const p = window.TWG_PRODUCTS[button.dataset.wish];
-      window.toggleWishlist(Number(p.id), p.name, p.price, button.closest('.pc-media').querySelector('img').src);
+      window.toggleWishlist(Number(p.id), p.name, p.price, button.closest('.pc-media').querySelector('img')?.src || '');
     });
     more.onclick = () => { open = !open; paint(); if (!open) top(); };
     stock.onclick = () => { const on = !stock.classList.contains('on'); stock.classList.toggle('on', on); stock.setAttribute('aria-pressed', on); paint(); };
@@ -178,10 +159,10 @@
       window.TWG_PRODUCTS = Object.fromEntries(products.map((p) => [p.id, p]));
       categories.forEach((c) => { CAT_NAME[c.id] = c.name; });
       window.TWG_CATEGORIES = categories;
-      document.getElementById('catalog').innerHTML = tiles(categories, products) + shop(categories, products);
+      document.getElementById('catalogProducts').innerHTML = products.length ? shop(categories, products) : '';
       wireShop();
     } catch {
-      document.getElementById('catalog').innerHTML = '<p class="empty-note">The collection could not load. <a href="/">Reload the store</a> or <a href="/request-quote">request a quote</a>.</p>';
+      document.getElementById('catalogProducts').innerHTML = '<p class="empty-note">The collection could not load. <a href="/">Reload the store</a> or <a href="/request-quote">request a quote</a>.</p>';
     }
   }
 

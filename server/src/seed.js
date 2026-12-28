@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const { isDeepStrictEqual } = require('node:util');
 const { migrateStoreCopy } = require('./store-copy-migration');
 const db = require('./db');
+const { addCollectionDetails } = require('./category-catalog');
 const seedProducts = require('../data/seed-products.json');
 
 // Retire only an untouched local demo. Edited products, real orders and Firebase shops are preserved.
@@ -54,6 +55,7 @@ async function seed({ force = false } = {}) {
     }
     t.add('migrations', { appliedAt: new Date().toISOString() }, 'leather-categories-v1');
   });
+  await addCollectionDetails(db);
   const coupons = db.col('coupons');
   if ((await coupons.all()).length === 0) {
     await coupons.add({ code: 'WELCOME10', type: 'percent', value: 10, minOrder: 3000, maxUses: 0, expiresAt: '', active: true, used: 0, createdAt: new Date().toISOString() });

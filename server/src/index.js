@@ -12,7 +12,9 @@ const seed = require('./seed');
 const { env } = require('./config');
 const { themeCss } = require('./theme');
 const redirects = require('./redirects');
-const { getSettings, HERO_DEFAULTS } = require('./settings');
+const collections = require('./collection-pages');
+const { esc } = collections;
+const { getSettings, HERO_DEFAULTS, collectionLayout } = require('./settings');
 const CT = require('./content');
 
 const safe = (fn) => (req, res, next) => fn(req, res, next).catch(next);      // a database error answers with an error instead of leaving the visitor waiting
@@ -111,15 +113,17 @@ const factsHtml = async () => {
   return facts.length ? `<section class="facts" aria-label="Why buy from us"><ul>${facts.map((f) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${FACT_SVG[f.icon]}</svg><div><b>${esc(f.title)}</b>${f.text ? `<span>${esc(f.text)}</span>` : ''}</div></li>`).join('')}</ul></section>` : '';
 };
 app.get('/', async (_q, res) => {
-  let list = '';                                         // plain product links for search engines / no-JS visitors (the page replaces this with the full catalogue)
+  let directory = '<a href="/collections">Browse collections</a>', list = '';
   try {
-    const ps = (await db.col('products').all()).filter((p) => p.active !== false).slice(0, 80);
-    list = '<noscript><ul>' + ps.map((p) => `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a> &mdash; Rs. ${Number(p.price || 0).toLocaleString('en-PK')}</li>`).join('') + '</ul></noscript>';
-  } catch { /* page still works without it */ }
+    const [cats, products, layout] = await Promise.all([db.col('categories').all(), db.col('products').all(), collectionLayout()]);
+    const visible = products.filter((p) => p.active !== false);
+    directory = collections.directory(cats, visible, { ...layout, onHome: true });
+    if (visible.length) list = '<noscript><ul>' + visible.slice(0, 80).map((p) => `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a></li>`).join('') + '</ul></noscript>';
+  } catch { /* retain the directory link while the catalog is unavailable */ }
   const hero = await heroHtml(), facts = await factsHtml();
   let html = indexTpl.replace('<!--HERO-->', () => hero).replace('<!--FACTS-->', () => facts);
   try { const site = (await getSettings()).site; html = loaderHtml(seoHtml(html, site), site); } catch { /* built-in title and description stay */ }
-  res.type('html').send(html.replace(/__SITE_URL__/g, siteUrl()).replace('<!--GSC-->', gsc()).replace('<!--CATALOG-->', list));
+  res.type('html').send(html.replace(/__SITE_URL__/g, siteUrl()).replace('<!--GSC-->', gsc()).replace('<!--DIRECTORY-->', () => directory).replace('<!--CATALOG-->', () => list));
 });
 app.get('/policies', async (_q, res) => {          // the Policies page; wording comes from Admin -> Policies once it has been saved there
   try {
@@ -136,6 +140,23 @@ app.get('/checkout', page('checkout.html'));
 app.get('/orders', page('orders.html'));
 app.get('/wishlist', page('wishlist.html'));
 app.get('/track', page('track.html'));
+app.get(['/collections', '/collections/:id'], safe(async (req, res) => {
+  const [cats, allProducts] = await Promise.all([db.col('categories').all(), db.col('products').all()]);
+  const products = allProducts.filter((p) => p.active !== false);
+  const category = req.params.id && cats.find((c) => c.id === req.params.id && c.active !== false);
+  if (req.params.id && !category) {
+    return res.status(404).type('html').send(collections.collectionPage({
+      title: 'Collection unavailable', description: 'Browse the available collections.', canonical: siteUrl() + '/collections',
+      body: '<div class="cl-detail"><h1>Collection unavailable</h1><a class="cl-back" href="/collections">← All collections</a></div>',
+    }));
+  }
+  res.type('html').send(collections.collectionPage({
+    title: category ? category.title || category.name : 'Our Collections',
+    description: category?.description || 'Explore leather garments, leather goods and custom manufacturing from ZamZam Collections.',
+    canonical: siteUrl() + (category ? collections.href(category) : '/collections'),
+    body: category ? collections.detail(category, products) : collections.directory(cats, products, await collectionLayout()),
+  }));
+}));
 app.get('/manufacturing', page('manufacturing.html'));
 app.get('/request-quote', page('request-quote.html'));
 app.get('/reset-password', page('reset-password.html'));
@@ -163,14 +184,14 @@ app.get('/qr.svg', async (_q, res) => {
 });
 app.get('/robots.txt', (_q, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /checkout\nDisallow: /orders\nDisallow: /wishlist\nDisallow: /reset-password\nSitemap: ${siteUrl()}/sitemap.xml\n`));
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const skuOf = (p) => (p.sku && !/noda/i.test(p.sku) ? p.sku : 'ZZC-' + String(p.id).replace(/\D/g, '').padStart(3, '0'));
 const abs = (img) => (/^https?:/.test(img) ? img : `${siteUrl()}/${encodeURI(String(img || '').replace(/^\//, ''))}`);
 
 app.get('/sitemap.xml', safe(async (_q, res) => {
   const list = (await db.col('products').all()).filter((p) => p.active !== false);
   const u = (loc, pr, ch, last) => `<url><loc>${esc(loc)}</loc>${last ? `<lastmod>${esc(String(last).slice(0, 10))}</lastmod>` : ''}<changefreq>${ch}</changefreq><priority>${pr}</priority></url>`;
-  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), u(`${siteUrl()}/manufacturing`, '0.6', 'monthly'), u(`${siteUrl()}/request-quote`, '0.6', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
+  const categories = (await db.col('categories').all()).filter((c) => c.active !== false);
+  const urls = [u(`${siteUrl()}/`, '1.0', 'daily'), u(`${siteUrl()}/collections`, '0.9', 'weekly'), ...categories.map((c) => u(siteUrl() + collections.href(c), '0.7', 'weekly')), u(`${siteUrl()}/policies`, '0.4', 'monthly'), u(`${siteUrl()}/track`, '0.3', 'monthly'), u(`${siteUrl()}/manufacturing`, '0.6', 'monthly'), u(`${siteUrl()}/request-quote`, '0.6', 'monthly'), ...list.map((p) => u(`${siteUrl()}/product/${p.id}`, '0.8', 'weekly', p.updatedAt || p.createdAt))];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
 }));
 

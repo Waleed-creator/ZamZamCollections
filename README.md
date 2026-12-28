@@ -14,7 +14,7 @@ npm start
 ```
 Store: http://localhost:3000 · Admin: http://localhost:3000/admin/
 
-First start creates the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), a sample coupon `WELCOME10` and nine leather categories with photos. A fresh store starts with an empty product catalogue. Existing products stay available. An untouched, order-free local watch demo is archived in Admin.
+First start creates the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), a sample coupon `WELCOME10` and eleven leather categories with photos. A fresh store starts with an empty product catalogue. Existing products stay available. An untouched, order-free local watch demo is archived in Admin.
 In development, without Firebase credentials it runs in LOCAL mode (`server/data/db.json`) for testing.
 `npm test` (in `server`) checks orders, stock, coupons and sign-in on a temporary local database. It never touches Firebase and never sends e-mail.
 
@@ -48,7 +48,7 @@ Fill `SMTP_HOST`, `SMTP_PORT`, `SMTP_ORDER_USER/PASS`, `SMTP_INFO_USER/PASS` in 
 - **Print order slip** (Admin → Orders → open order → *Print order*, and customers on *My Orders*). Prints the logo, order, customer, items, "COLLECT Rs …" for COD, tracking and a **QR code to the website**. No fixed paper size: it fills A4, A5 or an 80 mm receipt roll.
 - **Order tracking:** admin adds courier + tracking number (+ optional link) in the order. The customer sees it in *My Orders*, gets an email, and can use the public page `/track` (order number + phone number). Saving a tracking number on a "processing" order moves it to "shipped".
 - **Stock-aware cart:** the + button in the cart, product page and checkout stops at the real stock. The old fixed limit of 10 is gone — the limit is the stock.
-- **Colours:** Admin → Products → *Add colour*. Each colour has its own photo, stock and (optional) price. The product page shows swatches and changes photo/price/stock when a colour is picked. Product stock = total of all colours. Category cards open the matching collection or a quote request. Product cards open the detail page with the selected colour.
+- **Colours:** Admin → Products → *Add colour*. Each colour has its own photo, stock and (optional) price. The product page shows swatches and changes photo/price/stock when a colour is picked. Product stock = total of all colours. Category cards open their own collection pages, with a description, matching products and a prefilled quote link. Product cards open the detail page with the selected colour.
 - **Sale price:** *Old price* + *Selling price* shows the old price crossed out with "-25% OFF".
 - **Free gift:** type e.g. "Bracelet" in *Free gift*. Upload a **photo of the gift** in the product form too. It shows (with its photo) on the card, quick view, product page, checkout, order, email and the printed slip (so you remember to pack it).
 - **Visitors:** Admin → Dashboard shows online now, visitors today / 7 days / all time, page views, a 14-day chart and the most viewed pages.

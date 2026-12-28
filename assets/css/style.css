@@ -1,5 +1,7 @@
 /* ===== ZamZam Collections — Design System ===== */
 :root {
+  --storefront-width: 100rem;
+  --storefront-gutter: clamp(.75rem, 2vw, 2rem);
   --ink: #14110f;
   --ink-2: #4a443f;
   --muted: #8a817a;

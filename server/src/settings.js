@@ -2,6 +2,8 @@
 const db = require('./db');
 const { env } = require('./config');
 const col = db.col('settings');
+const collectionLayout = async () => ({ separateGroups: (await col.get('collection-layout'))?.separateGroups === true });
+const saveCollectionLayout = (separateGroups) => col.update('collection-layout', { separateGroups });
 const CT = require('./content');
 const PROD = () => process.env.NODE_ENV === 'production';
 
@@ -160,4 +162,4 @@ async function publicConfig() {
   const c = { ...st.store, about: st.about, aboutText: st.aboutText, site: st.site, contact: st.contact, quote: st.quote, currency: 'PKR', payments: methods(st) };
   return st.store.freeShippingOver > 0 ? c : CT.dropFree(c);
 }
-module.exports = { CONTACT_DEFAULTS, THEME_DEFAULTS, HERO_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig };
+module.exports = { CONTACT_DEFAULTS, THEME_DEFAULTS, HERO_DEFAULTS, getSettings, saveSettings, masked, paymentMethods, publicConfig, collectionLayout, saveCollectionLayout };

@@ -3,24 +3,59 @@
 <body><script src="/admin/assets/js/admin.js"></script><script>
 (async () => {
 
-const page = await Admin.init('categories', 'Categories', 'Sections shown on your store. Empty main categories link to a quote request.', '<button class="btn btn-primary" id="add"><i class="fas fa-plus"></i> New category</button>');
+const page = await Admin.init('categories', 'Categories', 'Sections shown on your store. Each visible category has its own collection page.', '<button class="btn btn-primary" id="add"><i class="fas fa-plus"></i> New category</button>');
 const E = Admin.esc; let list = [], editId = null;
-page.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th style="width:90px">Order</th><th>Menu name</th><th>Section heading</th><th>Used as</th><th>Products</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+page.innerHTML = `<div class="toolbar">
+  <label>Filter categories <select id="groupFilter" class="compact"><option value="">All groups</option></select></label>
+  <label>Storefront layout <select id="catalogLayout" class="compact" disabled><option value="combined">One grid</option><option value="separate">Separate group headings</option></select></label>
+</div>
+<div class="card"><div class="table-wrap"><table><thead><tr><th style="width:90px">Order</th><th>Menu name</th><th>Section heading</th><th>Used as</th><th>Products</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
 <div class="modal" id="md"><form class="modal-box" id="cf"><h2><span id="mt">New category</span><button type="button" onclick="md.classList.remove('open')">&times;</button></h2>
  <div class="field"><label>Menu name (short, shown in the menu)</label><input id="f_name" required maxlength="40" placeholder="Bags"></div>
  <div class="field"><label>Section heading (shown above the products)</label><input id="f_title" maxlength="60" placeholder="Leather Bags"></div>
- <div class="field"><label>Group (column heading in the header's Categories menu)</label><input id="f_group" maxlength="40" list="groups" placeholder="Leather Goods"><datalist id="groups"></datalist></div>
+ <div class="field"><label for="f_description">Collection description</label><textarea id="f_description" maxlength="180" rows="2"></textarea></div>
+ <div class="field"><label for="f_group">Collection group</label><input id="f_group" maxlength="40" list="groups" placeholder="Leather Goods"><datalist id="groups"></datalist><small class="hint">Choose an existing group or type a new group name.</small></div>
  <div class="field"><label for="f_image">Category photo</label><input id="f_image" placeholder="Image URL or uploaded photo"><input id="f_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Upload category photo"><small class="hint">Upload a web image up to 700 KB.</small></div>
  <div class="field"><label>Where can this category be used?</label>
   <label style="display:flex;gap:.5rem;align-items:flex-start;font-weight:500;margin:.3rem 0"><input type="checkbox" id="f_main" style="width:auto;margin-top:.2rem"><span>Main category <small class="hint" style="display:block">can be chosen in the product's "Category" list (Bags, Wallets, Belts...)</small></span></label>
   <label style="display:flex;gap:.5rem;align-items:flex-start;font-weight:500;margin:.3rem 0"><input type="checkbox" id="f_chk" style="width:auto;margin-top:.2rem"><span>Tick box <small class="hint" style="display:block">shown as a tick under "Also show in" (New Arrivals, Best Sellers...). The product stays in its own category too.</small></span></label></div>
  <div class="field" id="actRow" hidden><label><input type="checkbox" id="f_act" style="width:auto"> Visible on the store</label></div>
  <div class="actions-end"><button type="button" class="btn btn-ghost" onclick="md.classList.remove('open')">Cancel</button><button type="submit" class="btn btn-primary">Save category</button></div></form></div>`;
-const draw = () => { tb.innerHTML = list.length ? list.map((c, i) => `<tr><td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-up="${i}" ${i === 0 ? 'disabled' : ''} title="Move up"><i class="fas fa-arrow-up"></i></button> <button class="btn btn-ghost btn-sm" data-dn="${i}" ${i === list.length - 1 ? 'disabled' : ''} title="Move down"><i class="fas fa-arrow-down"></i></button></td>
+const filtered = () => groupFilter.value ? list.filter((c) => c.group === groupFilter.value) : list;
+const draw = () => { const rows = filtered(); tb.innerHTML = rows.length ? rows.map((c, i) => `<tr><td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-up="${i}" ${i === 0 ? 'disabled' : ''} title="Move up"><i class="fas fa-arrow-up"></i></button> <button class="btn btn-ghost btn-sm" data-dn="${i}" ${i === rows.length - 1 ? 'disabled' : ''} title="Move down"><i class="fas fa-arrow-down"></i></button></td>
   <td><b>${E(c.name)}</b>${c.group ? ` <small style="color:var(--muted)">${E(c.group)}</small>` : ''}</td><td>${E(c.title)}</td><td>${c.asMain ? '<span class="pill on">Main category</span> ' : ''}${c.asCheck ? '<span class="pill" style="background:#f3e9d6;color:#8a6a3a">Tick box</span>' : ''}</td><td>${c.productCount}${c.productCount === 0 ? ' <small style="color:var(--muted)">(no products)</small>' : ''}</td><td><span class="pill ${c.active !== false ? 'on' : 'off'}">${c.active !== false ? 'Visible' : 'Hidden'}</span></td>
   <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-e="${c.id}">Edit</button> <button class="btn btn-danger btn-sm" data-d="${c.id}"><i class="fas fa-trash"></i></button></td></tr>`).join('') : '<tr><td colspan="7"><div class="empty"><i class="fas fa-tags"></i>No categories yet</div></td></tr>'; };
-const load = async () => { list = (await Admin.api('/categories')).categories; draw(); };
-const openForm = (c) => { editId = c?.id || null; mt.textContent = c ? 'Edit category' : 'New category'; f_name.value = c?.name || ''; f_title.value = c?.title || ''; f_group.value = c?.group || ''; f_image.value = c?.image || ''; f_file.value = ''; groups.innerHTML = [...new Set(list.map(x => x.group).filter(Boolean))].map(g => `<option value="${E(g)}">`).join(''); f_act.checked = c ? c.active !== false : true; f_main.checked = c ? c.asMain !== false : true; f_chk.checked = c ? c.asCheck === true : false; actRow.hidden = !c; md.classList.add('open'); };
+const load = async () => {
+  const selected = groupFilter.value;
+  list = (await Admin.api('/categories')).categories;
+  const names = new Set(['Leather Garments', 'Leather Goods', ...list.map((c) => c.group).filter(Boolean)]);
+  const options = [...names].map((name) => `<option value="${E(name)}">${E(name)}</option>`).join('');
+  groupFilter.innerHTML = '<option value="">All groups</option>' + options;
+  groupFilter.value = names.has(selected) ? selected : '';
+  groups.innerHTML = options;
+  draw();
+};
+groupFilter.onchange = draw;
+const layoutSelect = document.getElementById('catalogLayout');
+let savedLayout;
+try {
+  const layout = await Admin.api('/collection-layout');
+  savedLayout = layout.separateGroups ? 'separate' : 'combined';
+  layoutSelect.value = savedLayout;
+  layoutSelect.disabled = false;
+} catch (error) { Admin.toast(error.message, true); }
+layoutSelect.onchange = async () => {
+  layoutSelect.disabled = true;
+  try {
+    await Admin.api('/collection-layout', { method: 'PUT', body: { separateGroups: layoutSelect.value === 'separate' } });
+    savedLayout = layoutSelect.value;
+    Admin.toast('Storefront layout saved');
+  } catch (error) {
+    layoutSelect.value = savedLayout;
+    Admin.toast(error.message, true);
+  } finally { layoutSelect.disabled = false; }
+};
+const openForm = (c) => { editId = c?.id || null; mt.textContent = c ? 'Edit category' : 'New category'; f_name.value = c?.name || ''; f_title.value = c?.title || ''; f_description.value = c?.description || ''; f_group.value = c ? (c.group || '') : groupFilter.value; f_image.value = c?.image || ''; f_file.value = ''; f_act.checked = c ? c.active !== false : true; f_main.checked = c ? c.asMain !== false : true; f_chk.checked = c ? c.asCheck === true : false; actRow.hidden = !c; md.classList.add('open'); };
 add.onclick = () => openForm(null);
 tb.onclick = async (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -28,9 +63,9 @@ tb.onclick = async (e) => {
     if (b.dataset.e) return openForm(list.find(c => c.id === b.dataset.e));
     if (b.dataset.d) { if (!confirm('Delete this category?')) return; await Admin.api('/categories/' + b.dataset.d, { method: 'DELETE' }); Admin.toast('Category deleted'); return load(); }
     const i = Number(b.dataset.up ?? b.dataset.dn), j = b.dataset.up !== undefined ? i - 1 : i + 1;
-    const a = list[i], c2 = list[j]; if (!a || !c2) return;
-    await Admin.api('/categories/' + a.id, { method: 'PUT', body: { order: j + 1 } }); await Admin.api('/categories/' + c2.id, { method: 'PUT', body: { order: i + 1 } });
-    list.forEach((c, k) => { if (k !== i && k !== j) c.order = k + 1; }); load();
+    const rows = filtered(), a = rows[i], c2 = rows[j]; if (!a || !c2) return;
+    await Admin.api('/categories/' + a.id, { method: 'PUT', body: { order: c2.order ?? j + 1 } }); await Admin.api('/categories/' + c2.id, { method: 'PUT', body: { order: a.order ?? i + 1 } });
+    load();
   } catch (x) { Admin.toast(x.message, true); }
 };
 cf.onsubmit = async (e) => { e.preventDefault(); const save = cf.querySelector('[type="submit"]'); save.disabled = true;
@@ -40,7 +75,7 @@ cf.onsubmit = async (e) => { e.preventDefault(); const save = cf.querySelector('
       const form = new FormData(); form.append('image', f_file.files[0]);
       image = (await Admin.api('/upload', { method: 'POST', form })).url;
     }
-    await Admin.api(editId ? '/categories/' + editId : '/categories', { method: editId ? 'PUT' : 'POST', body: { image, name: f_name.value, title: f_title.value, group: f_group.value, active: f_act.checked, asMain: f_main.checked, asCheck: f_chk.checked } }); md.classList.remove('open'); Admin.toast('Category saved'); load(); } catch (x) { Admin.toast(x.message, true); } finally { save.disabled = false; } };
+    await Admin.api(editId ? '/categories/' + editId : '/categories', { method: editId ? 'PUT' : 'POST', body: { image, name: f_name.value, title: f_title.value, description: f_description.value, group: f_group.value, active: f_act.checked, asMain: f_main.checked, asCheck: f_chk.checked } }); md.classList.remove('open'); Admin.toast('Category saved'); load(); } catch (x) { Admin.toast(x.message, true); } finally { save.disabled = false; } };
 md.onclick = (e) => { if (e.target === md) md.classList.remove('open'); };
 load();
 })();

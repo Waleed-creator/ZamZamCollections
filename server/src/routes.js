@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const db = require('./db');
 const mail = require('./mailer');
-const { publicConfig, paymentMethods, getSettings, saveSettings, masked } = require('./settings');
+const { publicConfig, paymentMethods, getSettings, saveSettings, masked, collectionLayout, saveCollectionLayout } = require('./settings');
 const pay = require('./payments');
 const { readProducts, moveStock, changeOrder } = require('./inventory');
 const redirects = require('./redirects');
@@ -362,13 +362,20 @@ r.delete('/reviews/:id', requireAdmin, wrap(async (req, res) => { await reviews.
 
 /* ---------- Categories ---------- */
 const slugify = (t) => String(t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-const sortCats = (l) => l.sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || String(a.name).localeCompare(b.name));
+const { sortCategories, includesProduct } = require('./category-catalog');
 // Every category can be a watch's main category (asMain) and/or a tick box "Also show in" (asCheck). Categories saved before this existed: all are main; New Arrivals / Best Sellers / GenZ are also tick boxes.
 const catFlags = (c) => ({ asMain: c.asMain !== false, asCheck: c.asCheck !== undefined ? c.asCheck === true : /new arrival|best seller|gen\s?z/i.test(c.name || '') });
+r.get('/collection-layout', requireAdmin, wrap(async (_req, res) => res.json(await collectionLayout())));
+r.put('/collection-layout', requireAdmin, wrap(async (req, res) => {
+  const { separateGroups } = req.body;
+  if (typeof separateGroups !== 'boolean') throw bad('Choose a collection layout');
+  await saveCollectionLayout(separateGroups);
+  res.json({ separateGroups });
+}));
 r.get('/categories', optionalAuth, wrap(async (req, res) => {
   const [cats, ps] = await Promise.all([categories.all(), products.all()]);
-  const list = sortCats(req.auth?.role === 'admin' ? cats : cats.filter((c) => c.active !== false));
-  res.json({ categories: list.map((c) => ({ ...c, ...catFlags(c), productCount: ps.filter((p) => (p.category === c.id || (p.collections || []).includes(c.id)) && (req.auth?.role === 'admin' || p.active !== false)).length })) });
+  const list = sortCategories(req.auth?.role === 'admin' ? cats : cats.filter((c) => c.active !== false));
+  res.json({ categories: list.map((c) => ({ ...c, ...catFlags(c), productCount: ps.filter((p) => includesProduct(c.id, p) && (req.auth?.role === 'admin' || p.active !== false)).length })) });
 }));
 function categoryImage(value) {
   const image = str(value, 500);
@@ -382,7 +389,7 @@ r.post('/categories', requireAdmin, wrap(async (req, res) => {
   let id = slugify(name) || 'category', n = 2;
   while (await categories.get(id)) id = `${slugify(name) || 'category'}-${n++}`;
   const all = await categories.all();
-  res.status(201).json({ category: await categories.add({ name, image: categoryImage(req.body.image), title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
+  res.status(201).json({ category: await categories.add({ name, description: str(req.body.description, 180), image: categoryImage(req.body.image), title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
 }));
 r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const c = await categories.get(req.params.id);
@@ -390,6 +397,7 @@ r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const patch = {};
   if (req.body.name !== undefined) { patch.name = str(req.body.name, 40); if (!patch.name) throw bad('Enter a category name'); }
   if (req.body.title !== undefined) patch.title = str(req.body.title, 60) || patch.name || c.name;
+  if (req.body.description !== undefined) patch.description = str(req.body.description, 180);
   if (req.body.image !== undefined) patch.image = categoryImage(req.body.image);
   if (req.body.group !== undefined) patch.group = str(req.body.group, 40);
   if (req.body.order !== undefined) patch.order = Number(req.body.order) || 0;

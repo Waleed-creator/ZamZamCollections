@@ -250,11 +250,58 @@ test('an interrupted wallet charge keeps its reference and stock until inquiry c
   }
 });
 
-test('the nine leather categories have real photos and admin can replace a category photo', async () => {
+test('collection directory, category pages and editable captions follow the active catalog', async () => {
   const { categories } = await call('GET', '/categories');
-  assert.equal(categories.length, 9);
+  assert.equal(categories.length, 11);
+  const base = new URL(API).origin;
+  const page = async (path) => (await fetch(base + path)).text();
+  const directory = await page('/collections');
+  for (const cat of categories) {
+    assert.ok(directory.includes('href="/collections/' + cat.id + '"'));
+    assert.ok(directory.includes(cat.description));
+  }
+  assert.ok((await page('/')).includes('href="/collections/laptop-bags"'));
+  assert.ok((await page('/sitemap.xml')).includes('/collections/motorcycle-jackets</loc>'));
+  assert.equal((await fetch(base + '/collections/missing')).status, 404);
+  const empty = await page('/collections/laptop-bags');
+  assert.match(empty, /<h1>Laptop Bags<\/h1>/);
+  assert.match(empty, /request-quote\?item=Laptop%20Bags/);
+  const id = await watch({ name: 'Test travel bag', category: 'bags', collections: ['laptop-bags'] });
+  for (const slug of ['bags', 'laptop-bags']) assert.ok((await page('/collections/' + slug)).includes('href="/product/' + id + '"'));
+  await asAdmin('PUT', '/products/' + id, { active: false });
+  assert.ok(!(await page('/collections/laptop-bags')).includes('href="/product/' + id + '"'));
+  await asAdmin('PUT', '/categories/laptop-bags', { active: false });
+  assert.equal((await fetch(base + '/collections/laptop-bags')).status, 404);
+  assert.ok(!(await page('/collections')).includes('href="/collections/laptop-bags"'));
   for (const cat of categories) assert.equal((await fetch(API.replace('/api', '/') + cat.image)).status, 200);
-  const update = await asAdmin('PUT', '/categories/vests', { image: '/img/categories/coats.webp' });
+  const update = await asAdmin('PUT', '/categories/vests', { image: '/img/categories/coats.webp', description: 'A lined layering piece.' });
   assert.equal(update.category.image, '/img/categories/coats.webp');
+  assert.ok((await page('/collections/vests')).includes('A lined layering piece.'));
   assert.equal((await call('GET', '/categories')).categories.find((c) => c.id === 'vests').image, '/img/categories/coats.webp');
+});
+
+test('the storefront layout follows Admin and new categories stay with their group', async () => {
+  assert.equal((await asAdmin('GET', '/collection-layout')).separateGroups, false);
+  assert.equal((await call('PUT', '/collection-layout', { separateGroups: true })).status, 401);
+  assert.equal((await asAdmin('PUT', '/collection-layout', { separateGroups: 'yes' })).status, 400);
+  const add = (name, group) => asAdmin('POST', '/categories', { name, group });
+  const goods = (await add('Document cases', 'Leather Goods')).category.id;
+  const garments = (await add('Shearling coats', 'Leather Garments')).category.id;
+  const base = new URL(API).origin;
+  for (const separateGroups of [false, true, false]) {
+    assert.equal((await asAdmin('PUT', '/collection-layout', { separateGroups })).separateGroups, separateGroups);
+    for (const path of ['/', '/collections']) {
+      const html = await (await fetch(base + path)).text();
+      const directory = html.split('class="cl-directory"')[1].split('class="cl-workshop"')[0];
+      assert.equal((directory.match(/class="cl-grid"/g) || []).length, separateGroups ? 2 : 1);
+      const headings = [...directory.matchAll(/class="cl-group-title"[^>]*>([^<]+)/g)].map((m) => m[1]);
+      assert.deepEqual(headings, separateGroups ? ['Leather Garments', 'Leather Goods'] : []);
+      const ids = [...directory.matchAll(/class="cl-card" href="\/collections\/([^"]+)"/g)].map((m) => m[1]);
+      assert.ok(ids.includes(garments) && ids.includes('bags'));
+      assert.ok(ids.indexOf(garments) < ids.indexOf('bags'));
+      assert.equal(ids.at(-1), goods);
+      assert.equal(new Set(ids).size, ids.length);
+      assert.doesNotMatch(directory, /href="#collection-group-/);
+    }
+  }
 });
