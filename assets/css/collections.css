@@ -158,14 +158,20 @@ a.cl-workshop {
 .cl-workshop p { margin: .65rem 0 1rem; color: #f2ddc5; font-size: clamp(.94rem, 1.2vw, 1.15rem); line-height: 1.48; }
 .cl-link { display: inline-flex; align-items: center; gap: .6rem; border-bottom: 1px solid #d0a778; padding-bottom: .2rem; }
 @media (hover: hover) {
-  .cl-card:hover .cl-name, .cl-title a:hover { text-decoration: underline; text-underline-offset: .18em; }
+  .cl-detail .cl-card:hover .cl-name { text-decoration: underline; text-underline-offset: .18em; }
   .cl-workshop:hover .cl-link { color: #fff; border-color: currentColor; }
 }
-.cl-detail { padding-block: 1.25rem 3rem; }
+@media (hover: hover) and (pointer: fine) {
+  .cl-directory .cl-card:hover .cl-caption { border-color: #cba47b; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cl-directory .cl-caption { transition: border-color .16s ease-out; }
+}
+.cl-detail { padding-block: 1.25rem 3rem; overflow-wrap: anywhere; }
 .cl-crumb { display: flex; flex-wrap: wrap; gap: .5rem; color: var(--cl-muted); font-size: .9rem; margin-bottom: 1rem; }
 .cl-intro { display: flex; align-items: center; background: var(--cl-card); border-radius: 8px; overflow: hidden; }
 .cl-cover { display: block; width: min(40%, 24rem); aspect-ratio: var(--catalog-photo-ratio); object-fit: contain; background: var(--catalog-photo-bg); }
-.cl-intro > div { padding: clamp(1.3rem, 4vw, 4rem); }
+.cl-intro > div { min-width: 0; padding: clamp(1.3rem, 4vw, 4rem); }
 .cl-detail h1 { font-size: clamp(2.5rem, 5.4vw, 5rem); }
 .cl-group-label { margin: 0 0 .65rem; font-size: .85rem; color: var(--cl-muted); }
 .cl-lead { margin: .85rem 0; font: 1.3rem/1.4 var(--cl-serif); }

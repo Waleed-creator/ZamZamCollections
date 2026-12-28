@@ -4,7 +4,7 @@
   window.openCheckout = () => go('/checkout');                 // the cart button and old code paths
   window.buyNow = (productId) => {
     const p = window.TWG_PRODUCTS && window.TWG_PRODUCTS[productId];
-    if (p && window.TWG_API.hasColors(p)) return window.TWG_QV ? window.TWG_QV.open(productId, true) : go('/product/' + productId);          // colour must be chosen first
+    if (p && window.TWG_API.hasColors(p)) return go('/product/' + encodeURIComponent(productId));          // colour must be chosen first
     go('/checkout?buy=' + encodeURIComponent(productId));
   };
   window.showMyOrders = () => go('/orders');

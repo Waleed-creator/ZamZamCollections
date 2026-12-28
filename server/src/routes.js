@@ -362,7 +362,7 @@ r.delete('/reviews/:id', requireAdmin, wrap(async (req, res) => { await reviews.
 
 /* ---------- Categories ---------- */
 const slugify = (t) => String(t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-const { sortCategories, includesProduct } = require('./category-catalog');
+const { sortCategories } = require('./category-catalog');
 // Every category can be a watch's main category (asMain) and/or a tick box "Also show in" (asCheck). Categories saved before this existed: all are main; New Arrivals / Best Sellers / GenZ are also tick boxes.
 const catFlags = (c) => ({ asMain: c.asMain !== false, asCheck: c.asCheck !== undefined ? c.asCheck === true : /new arrival|best seller|gen\s?z/i.test(c.name || '') });
 r.get('/collection-layout', requireAdmin, wrap(async (_req, res) => res.json(await collectionLayout())));
@@ -374,8 +374,14 @@ r.put('/collection-layout', requireAdmin, wrap(async (req, res) => {
 }));
 r.get('/categories', optionalAuth, wrap(async (req, res) => {
   const [cats, ps] = await Promise.all([categories.all(), products.all()]);
-  const list = sortCategories(req.auth?.role === 'admin' ? cats : cats.filter((c) => c.active !== false));
-  res.json({ categories: list.map((c) => ({ ...c, ...catFlags(c), productCount: ps.filter((p) => includesProduct(c.id, p) && (req.auth?.role === 'admin' || p.active !== false)).length })) });
+  const admin = req.auth?.role === 'admin';
+  const list = sortCategories(admin ? cats : cats.filter((c) => c.active !== false));
+  const counts = new Map();
+  for (const p of ps) {
+    if (!admin && p.active === false) continue;
+    for (const id of new Set([p.category, ...(p.collections || [])])) counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  res.json({ categories: list.map((c) => ({ ...c, ...catFlags(c), productCount: counts.get(c.id) || 0 })) });
 }));
 function categoryImage(value) {
   const image = str(value, 500);

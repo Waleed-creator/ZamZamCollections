@@ -267,8 +267,14 @@ test('collection directory, category pages and editable captions follow the acti
   assert.match(empty, /<h1>Laptop Bags<\/h1>/);
   assert.match(empty, /request-quote\?item=Laptop%20Bags/);
   const id = await watch({ name: 'Test travel bag', category: 'bags', collections: ['laptop-bags'] });
+  const laptopCount = (data) => data.categories.find((c) => c.id === 'laptop-bags').productCount;
+  const beforeCount = laptopCount({ categories });
+  assert.equal(laptopCount(await call('GET', '/categories')), beforeCount + 1);
+  const adminCount = laptopCount(await asAdmin('GET', '/categories'));
   for (const slug of ['bags', 'laptop-bags']) assert.ok((await page('/collections/' + slug)).includes('href="/product/' + id + '"'));
   await asAdmin('PUT', '/products/' + id, { active: false });
+  assert.equal(laptopCount(await call('GET', '/categories')), beforeCount);
+  assert.equal(laptopCount(await asAdmin('GET', '/categories')), adminCount);
   assert.ok(!(await page('/collections/laptop-bags')).includes('href="/product/' + id + '"'));
   await asAdmin('PUT', '/categories/laptop-bags', { active: false });
   assert.equal((await fetch(base + '/collections/laptop-bags')).status, 404);

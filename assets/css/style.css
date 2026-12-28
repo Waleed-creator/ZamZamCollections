@@ -405,7 +405,7 @@ body > header {
     max-height: calc(100vh - var(--nav-h) - var(--logo-h) - var(--top-h));
     overflow-y: auto;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     gap: 2rem clamp(1.5rem, 3vw, 2.75rem);
     padding: 1.9rem clamp(1.4rem, 3vw, 2.5rem) 2.1rem;
     background: var(--surface);
@@ -459,6 +459,8 @@ body > header {
     color: var(--ink);
     transition: color 0.2s;
   }
+  .cat-panel > a { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+  .cat-panel > div { min-width: 0; overflow-wrap: anywhere; }
   .cat-panel a:hover {
     color: var(--accent-dark);
   }
@@ -2792,6 +2794,7 @@ a.view-details-btn {
   padding: 1rem 1.2rem;
   background: var(--surface-2);
   border-radius: 12px;
+  overflow-wrap: anywhere;
 }
 .legal a {
   color: var(--accent-dark);
@@ -3544,30 +3547,6 @@ section.products {
   background: #3a1c18;
 }
 
-/* smooth page-to-page navigation */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-.navbar {
-  view-transition-name: site-nav;
-}
-::view-transition-group(site-nav) {
-  animation-duration: 0s;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.2s;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-}
-
 /* ===== Follow-us lines, footer social, owner card ===== */
 .follow-line{margin-top:1.2rem;font-size:.85rem;letter-spacing:.04em;opacity:.85}
 .follow-line + .social-links{margin-top:.6rem}
@@ -3994,6 +3973,15 @@ img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-tou
 .cart-item-actions .remove-item{font-size:1.2rem;color:var(--muted);margin-left:.2rem;cursor:pointer;background:none;border:0}
 .cart-item-actions .remove-item:hover{color:var(--danger)}
 .checkout-button{min-height:var(--btn-h);border-radius:var(--btn-r);text-transform:uppercase;letter-spacing:.07em;font-size:.72rem;padding:0 1.1rem}
+
+@media (max-width: 28em) {
+  .cart-item { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: .25rem .75rem; }
+  .cart-item img { grid-row: span 2; width: 56px; height: 56px; }
+  .cart-item-details { overflow-wrap: anywhere; }
+  .cart-item-actions { grid-column: 2; }
+  .cart-item-actions button { min-width: 44px; min-height: 44px; }
+}
+.add-to-cart.added { background: var(--ok); color: white; }
 
 /* text cannot be selected / copied (form fields still work) */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

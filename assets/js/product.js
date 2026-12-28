@@ -2,9 +2,9 @@
 (function () {
   const A = window.TWG_API, E = A.esc, M = A.money, $ = (s) => document.querySelector(s);
   const id = window.PRODUCT_ID || location.pathname.split('/').pop();
-  let CAT = {}, CATI = {};
+  const CAT = {};
   const CART = 'twg_cart';
-  const src = (p) => (/^(https?:|\/)/.test(p) ? encodeURI(p) : '/' + encodeURI(p));
+  const src = (p) => p ? (/^(https?:|\/)/.test(p) ? encodeURI(p) : '/' + encodeURI(p)) : '/img/brand/logo-mark.webp';
   let product = null;
 
   const cart = () => { try { return JSON.parse(localStorage.getItem(CART) || '[]'); } catch { return []; } };
@@ -18,7 +18,7 @@
     const total = (ex ? ex.quantity : 0) + qty, have = ex ? ex.quantity : 0;
     if (total > lim()) { toast(have ? `Only ${lim()} in stock — you already have ${have} in your cart` : `Only ${lim()} in stock`); return false; }
     if (ex) ex.quantity = total;
-    else items.push({ id: String(product.id), color, name: product.name, price: M(A.priceOf(product, color)), image: new URL(encodeURI(A.imageOf(product, color)), location.origin).href, quantity: qty });
+    else items.push({ id: String(product.id), color, name: product.name, price: M(A.priceOf(product, color)), image: new URL(src(A.imageOf(product, color)), location.origin).href, quantity: qty });
     localStorage.setItem(CART, JSON.stringify(items)); count(); return true;
   }
 
@@ -34,9 +34,10 @@
     drawer.querySelector('.cart-total span:last-child').textContent = M(items.reduce((t, i) => t + A.num(i.price) * i.quantity, 0));
     count();
   }
-  const openCart = () => { drawCart(); drawer.classList.add('active'); };
+  const cartLink = document.querySelector('.nav-button[href="/#cart"]');
+  const showCart = A.cartDrawer(drawer, cartLink);
+  const openCart = () => { drawCart(); showCart(); };
   drawer.addEventListener('click', (e) => {
-    if (e.target === drawer || e.target.closest('.close-cart')) return drawer.classList.remove('active');
     if (e.target.closest('.checkout-button')) { location.href = '/checkout'; return; }
     const b = e.target.closest('[data-a]'); if (!b) return;
     let items = cart(); const it = items.find((i) => A.cartKey(i) === b.dataset.k); if (!it) return;
@@ -45,16 +46,17 @@
     else { const p = product && String(product.id) === String(it.id) ? product : null; if (p && it.quantity + 1 > A.stockOf(p, it.color)) return toast(`Only ${A.stockOf(p, it.color)} in stock`); it.quantity++; }
     saveCart(items); drawCart();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer.classList.remove('active'); });
-  const cartLink = document.querySelector('.nav-button[href="/#cart"]'); if (cartLink) cartLink.addEventListener('click', (e) => { e.preventDefault(); openCart(); });
+  cartLink.addEventListener('click', (e) => { e.preventDefault(); openCart(); });
 
   function renderProduct() {
     const colored = A.hasColors(product);
     if (colored && !color) { const w = new URLSearchParams(location.search).get('color'); color = (product.colors.find((c) => c.name === w) || product.colors.find((c) => c.stock > 0) || product.colors[0]).name; }
-    const out = product.stock <= 0, off = A.offPct(product);
-    $('#crumbCat').textContent = CAT[product.category] || 'Collection'; $('#crumbName').textContent = product.name;
+    const crumb = $('#crumbCat');
+    crumb.textContent = CAT[product.category] || 'Collections';
+    crumb.href = CAT[product.category] ? '/collections/' + encodeURIComponent(product.category) : '/collections';
+    $('#crumbName').textContent = product.name;
     $('#pp-root').innerHTML = `<div class="pp-grid">
-      <div class="pp-img"><img id="ppImg" src="${E(src(A.imageOf(product, color)))}" alt="${E(product.name)}" draggable="false">${out ? '<span class="product-badge out">Sold out</span>' : off ? `<span class="product-badge">${off}% OFF</span>` : product.badge ? `<span class="product-badge">${E(product.badge)}</span>` : ''}</div>
+      <div class="pp-img"><img id="ppImg" src="${E(src(A.imageOf(product, color)))}" alt="${E(product.name)}" draggable="false"><span class="product-badge" hidden></span></div>
       <div class="pp-info">
         <div class="pp-titlerow"><h1>${E(product.name)}</h1>
         <a class="rating" href="#reviews">${product.reviewCount ? `<span>${A.stars(product.rating)}</span> ${product.rating} (${product.reviewCount})` : 'No reviews yet'}</a></div>
@@ -81,13 +83,18 @@
       $('#ppQuote').href = `/request-quote?product=${encodeURIComponent(product.id)}&qty=${q}${color ? '&color=' + encodeURIComponent(color) : ''}`;
       $('#ppPrice').textContent = M(price);
       const showWas = product.comparePrice > price ? product.comparePrice : 0;
+      const badge = $('.pp-img .product-badge');
+      const off = A.offPct(product, price);
+      badge.textContent = left <= 0 ? 'Sold out' : off ? off + '% OFF' : product.badge || '';
+      badge.hidden = !badge.textContent;
+      badge.classList.toggle('out', left <= 0);
       $('#ppWas').textContent = showWas ? M(showWas) : ''; $('#ppWas').hidden = !showWas;
       $('#ppSave').textContent = showWas ? `Save ${M(showWas - price)}` : ''; $('#ppSave').hidden = !showWas;
       const st = $('#ppStock'); st.className = 'pp-stock ' + (left <= 0 ? 'out' : left <= 5 ? 'low' : '');
       st.textContent = left <= 0 ? (colored ? 'This colour is sold out' : 'Sold out') : left <= 5 ? `Only ${left} left` : 'In stock';
       $('#qp').disabled = left <= 0 || q >= left; $('#qm').disabled = q <= 1;
       $('#addBtn').disabled = left <= 0; $('#buyBtn').disabled = left <= 0;
-      if (colored) { $('#colName').textContent = color; document.querySelectorAll('.pp-sw').forEach((b) => b.classList.toggle('on', b.dataset.color === color)); }
+      if (colored) { $('#colName').textContent = color; document.querySelectorAll('.pp-sw').forEach((b) => { const selected = b.dataset.color === color; b.classList.toggle('on', selected); b.setAttribute('aria-pressed', String(selected)); }); }
       if (colored) { const nm = product.name, k = nm.indexOf(' | '), t = color.includes(' | ') ? color : (k > 0 ? nm.slice(0, k) : nm) + ' | ' + color; $('.pp-titlerow h1').textContent = t; $('#crumbName').textContent = t; }   // title follows the chosen colour
       const im = $('#ppImg'), want = src(A.imageOf(product, color)); if (im.getAttribute('src') !== want) im.setAttribute('src', want);
     };
@@ -137,7 +144,7 @@
   async function load() {
     try { product = (await A.request('/products/' + id)).product; }
     catch { $('#pp-root').innerHTML = '<div class="pp-missing"><h1>Product not found</h1><p>This item may have been removed.</p><a class="btn btn-primary" href="/">Back to store</a></div>'; return; }
-    try { (await A.request('/categories')).categories.forEach((c) => { CAT[c.id] = c.name; CATI[c.id] = c; }); } catch { /* optional */ }
+    try { (await A.categories()).categories.forEach((c) => { CAT[c.id] = c.name; }); } catch { /* optional */ }
     renderProduct(); renderReviews().catch(() => {}); renderRelated().catch(() => {});
   }
 

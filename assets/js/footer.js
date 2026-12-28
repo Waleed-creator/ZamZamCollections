@@ -49,7 +49,7 @@
 (function () {
   if (!window.fetch) return;
   var wrap = document.getElementById('twgFooter'); if (!wrap) return;
-  fetch('/api/config').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+  window.TWG_API.config().then(function (c) {
     if (!c) return;
     var q = function (sel) { return wrap.querySelector(sel); }, all = function (sel) { return wrap.querySelectorAll(sel); };
     var put = function (sel, v) { var n = q(sel); if (n && v) n.textContent = v; };

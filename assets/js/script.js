@@ -42,25 +42,26 @@
                 <span>Rs. 0</span>
             </div>
             <button class="checkout-button">Checkout</button>
-            <button class="close-cart">&times;</button>
+            <button class="close-cart" aria-label="Close cart">&times;</button>
         </div>
     `;
     document.body.appendChild(cartOverlay);
 
-    cartButton.addEventListener('click', () => {
-        cartOverlay.classList.add('active');
-    });
-
-    cartOverlay.querySelector('.close-cart').addEventListener('click', () => {
-        cartOverlay.classList.remove('active');
-    });
+    const openCart = TWG_API.cartDrawer(cartOverlay, cartButton);
+    cartButton.addEventListener('click', openCart);
+    window.TWG_CART_OPEN = openCart;
 
     // Cart State Management
     let cartItems = JSON.parse(localStorage.getItem('twg_cart') || '[]');
     // stock limit for a cart line (colour-aware). Unknown products (catalogue not loaded) are not limited here; the server checks again at checkout.
     const cartLimit = (item) => { const p = window.TWG_PRODUCTS && window.TWG_PRODUCTS[item.id]; return p ? TWG_API.stockOf(p, item.color) : Infinity; };
     const lineKey = (item) => TWG_API.cartKey(item);
-    const goChoose = (id) => { const p = window.TWG_PRODUCTS && window.TWG_PRODUCTS[id]; if (p && TWG_API.hasColors(p)) { if (window.TWG_QV) window.TWG_QV.open(id); else location.href = '/product/' + id; return true; } return false; };
+    function goChoose(id) {
+        const product = window.TWG_PRODUCTS?.[id];
+        if (!product || !TWG_API.hasColors(product)) return false;
+        location.href = '/product/' + encodeURIComponent(id);
+        return true;
+    }
     // used by the quick-view window: adds one line (product + colour + quantity) to the cart, respecting stock
     window.TWG_CART_ADD = (line) => {
         const have = (cartItems.find(i => lineKey(i) === lineKey(line)) || { quantity: 0 }).quantity, lim = cartLimit(line);
@@ -69,33 +70,32 @@
         if (ex) ex.quantity += line.quantity; else cartItems.push(line);
         updateCart(); return { ok: true };
     };
-    window.TWG_CART_OPEN = () => { try { cartOverlay.classList.add('active'); } catch (e) {} };
     let cartTotal = 0;
 
     // Add to Cart functionality
-    const addToCartButtons = document.querySelectorAll('.add-to-cart');
     const cartItemsContainer = document.querySelector('.cart-items');
     const cartTotalElement = document.querySelector('.cart-total span:last-child');
 
     function updateCart() {
         localStorage.setItem('twg_cart', JSON.stringify(cartItems));
-        cartItemsContainer.innerHTML = cartItems.map(item => `
+        const escape = TWG_API.esc;
+        cartItemsContainer.innerHTML = cartItems.length ? cartItems.map(item => `
             <div class="cart-item">
-                <img src="${item.image}" alt="${item.name}">
+                <img src="${escape(item.image)}" alt="${escape(item.name)}">
                 <div class="cart-item-details">
-                    <h4>${item.name}</h4>
-                    ${item.color ? `<small class="cart-color">Colour: ${item.color}</small>` : ''}
-                    <p class="price">${item.price}</p>
+                    <h4>${escape(item.name)}</h4>
+                    ${item.color ? `<small class="cart-color">Colour: ${escape(item.color)}</small>` : ''}
+                    <p class="price">${escape(item.price)}</p>
                     ${item.quantity >= cartLimit(item) ? `<small class="cart-max">Max available: ${cartLimit(item)}</small>` : ''}
                 </div>
                 <div class="cart-item-actions">
-                    <button class="quantity-btn" data-action="decrease">-</button>
+                    <button class="quantity-btn" aria-label="Decrease quantity" data-action="decrease">-</button>
                     <span>${item.quantity}</span>
-                    <button class="quantity-btn" data-action="increase" ${item.quantity >= cartLimit(item) ? 'disabled aria-disabled="true"' : ''}>+</button>
-                    <button class="remove-item" data-id="${lineKey(item)}">&times;</button>
+                    <button class="quantity-btn" aria-label="Increase quantity" data-action="increase" ${item.quantity >= cartLimit(item) ? 'disabled aria-disabled="true"' : ''}>+</button>
+                    <button class="remove-item" aria-label="Remove item" data-id="${escape(lineKey(item))}">&times;</button>
                 </div>
             </div>
-        `).join('');
+        `).join('') : '<p class="empty-note">Your cart is empty.</p>';
 
         cartTotal = cartItems.reduce((total, item) => {
             return total + (TWG_API.num(item.price) * item.quantity);
@@ -109,49 +109,49 @@
         cartBadge.textContent = totalItems;
     }
 
-    addToCartButtons.forEach(button => {
-        button.addEventListener('click', (e) => {
-            const product = e.target.closest('.product-card');
-            const productId = product.dataset.id || Date.now();
-            if (goChoose(productId)) return;                          // watches with colours: choose the colour on the product page
-            const productName = product.querySelector('h3').textContent;
-            const productPrice = product.querySelector('.price').textContent;
-            const productImage = product.querySelector('img').src;
+    document.getElementById('catalogProducts').addEventListener('click', (e) => {
+        const button = e.target.closest('.add-to-cart');
+        if (!button) return;
+        const product = e.target.closest('.product-card');
+        const productId = product.dataset.id || Date.now();
+        if (goChoose(productId)) return;                          // watches with colours: choose the colour on the product page
+        const productName = product.querySelector('h3').textContent;
+        const productPrice = product.querySelector('.price').textContent;
+        const productImage = product.querySelector('img').src;
 
-            const existingItem = cartItems.find(item => item.id === productId && !item.color);
-            const have = existingItem ? existingItem.quantity : 0;
-            const lim = cartLimit({ id: productId, color: '' });
-            if (have + 1 > lim) {
-                showNotification(lim <= 0 ? 'This item is sold out' : `Only ${lim} in stock — you already have ${have} in your cart`, 'error');
-                cartOverlay.classList.add('active');
-                return;
-            }
+        const existingItem = cartItems.find(item => item.id === productId && !item.color);
+        const have = existingItem ? existingItem.quantity : 0;
+        const lim = cartLimit({ id: productId, color: '' });
+        if (have + 1 > lim) {
+            showNotification(lim <= 0 ? 'This item is sold out' : `Only ${lim} in stock — you already have ${have} in your cart`, 'error');
+            openCart();
+            return;
+        }
 
-            if (existingItem) {
-                existingItem.quantity += 1;
-            } else {
-                cartItems.push({
-                    id: productId,
-                    name: productName,
-                    price: productPrice,
-                    image: productImage,
-                    quantity: 1
-                });
-            }
+        if (existingItem) {
+            existingItem.quantity += 1;
+        } else {
+            cartItems.push({
+                id: productId,
+                name: productName,
+                price: productPrice,
+                image: productImage,
+                quantity: 1
+            });
+        }
 
-            updateCart();
+        updateCart();
 
-            // Show feedback
-            button.textContent = 'Added!';
-            button.classList.add('added');
-            setTimeout(() => {
-                button.textContent = 'Add to Cart';
-                button.classList.remove('added');
-            }, 2000);
+        // Show feedback
+        button.textContent = 'Added!';
+        button.classList.add('added');
+        setTimeout(() => {
+            button.textContent = 'Add to Cart';
+            button.classList.remove('added');
+        }, 2000);
 
-            // Open cart overlay
-            cartOverlay.classList.add('active');
-        });
+        // Open cart overlay
+        openCart();
     });
 
     // Cart item quantity and removal
@@ -190,65 +190,6 @@
             return;
         }
         location.href = '/checkout';
-    });
-
-    // Add CSS for the added animation
-    const style = document.createElement('style');
-    style.textContent = `
-        .cart-item {
-            display: flex;
-            align-items: center;
-            padding: 1rem;
-            border-bottom: 1px solid #eee;
-        }
-
-        .cart-item img {
-            width: 50px;
-            height: 50px;
-            object-fit: cover;
-            border-radius: 4px;
-            margin-right: 1rem;
-        }
-
-        .cart-item-details {
-            flex: 1;
-        }
-
-        .cart-item-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .quantity-btn {
-            background: #eee;
-            border: none;
-            width: 24px;
-            height: 24px;
-            border-radius: 12px;
-            cursor: pointer;
-        }
-
-        .remove-item {
-            color: #ff4444;
-            border: none;
-            background: none;
-            cursor: pointer;
-            font-size: 1.25rem;
-        }
-
-        .add-to-cart.added {
-            background-color: #28a745;
-        }
-    `;
-    document.head.appendChild(style);
-
-    // Handle sorting
-    const sortSelect = document.querySelector('.sort-select');
-    sortSelect?.addEventListener('change', (e) => {
-        const sortValue = e.target.value;
-        // Implement sorting logic
-        console.log(`Sorting by: ${sortValue}`);
     });
 
     // User Authentication State
@@ -1540,97 +1481,31 @@
     // Initialize wishlist items from localStorage
     let wishlistItems = JSON.parse(localStorage.getItem('wishlist')) || [];
     
-    // Create wishlist overlay
-    const wishlistOverlay = document.createElement('div');
-    wishlistOverlay.className = 'wishlist-overlay';
-    wishlistOverlay.innerHTML = `
-        <div class="wishlist-content">
-            <div class="wishlist-header">
-                <h2>My Wishlist</h2>
-                <button class="close-wishlist">&times;</button>
-            </div>
-            <div class="wishlist-items"></div>
-        </div>
-    `;
-    document.body.appendChild(wishlistOverlay);
-
-    // Close wishlist overlay
-    wishlistOverlay.querySelector('.close-wishlist').addEventListener('click', () => {
-        wishlistOverlay.classList.remove('active');
-    });
-
-    // Global function to toggle wishlist
-    window.toggleWishlist = function(productId, name, price, image) {
-        const existingIndex = wishlistItems.findIndex(item => item.id === productId);
-        const wishlistBtn = document.querySelector(`.product-card[data-id="${productId}"] .wishlist-btn`);
-        
-        if (existingIndex === -1) {
-            // Add to wishlist
-            wishlistItems.push({
-                id: productId,
-                name: name,
-                price: price,
-                image: image
-            });
-            if (wishlistBtn) {
-                wishlistBtn.classList.add('active');
-            }
-            showNotification('Added to wishlist', 'success');
-        } else {
-            // Remove from wishlist
-            wishlistItems.splice(existingIndex, 1);
-            if (wishlistBtn) {
-                wishlistBtn.classList.remove('active');
-            }
-            showNotification('Removed from wishlist', 'info');
-        }
-
-        // Update localStorage
-        localStorage.setItem('wishlist', JSON.stringify(wishlistItems));
-        
-        // Update wishlist display
-        updateWishlistDisplay();
-    };
-
-    function updateWishlistDisplay() {
-        const wishlistContainer = wishlistOverlay.querySelector('.wishlist-items');
-        
-        if (wishlistItems.length === 0) {
-            wishlistContainer.innerHTML = `
-                <div class="empty-wishlist">
-                    <i class="fas fa-heart-broken"></i>
-                    <p>Your wishlist is empty</p>
-                </div>
-            `;
-        } else {
-            wishlistContainer.innerHTML = wishlistItems.map(item => `
-                <div class="wishlist-item">
-                    <img src="${item.image}" alt="${item.name}">
-                    <div class="wishlist-item-info">
-                        <h3>${item.name}</h3>
-                        <p class="price">${TWG_API.money(item.price)}</p>
-                    </div>
-                    <button class="remove-from-wishlist" onclick="toggleWishlist(${item.id}, '${item.name}', ${item.price}, '${item.image}')">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </div>
-            `).join('');
-        }
+    function syncWishlistButton(id, saved) {
+        const button = document.querySelector(`.product-card[data-id="${CSS.escape(String(id))}"] .wishlist-btn`);
+        if (!button) return;
+        button.classList.toggle('active', saved);
+        button.setAttribute('aria-pressed', String(saved));
+        button.setAttribute('aria-label', saved ? 'Remove from wishlist' : 'Add to wishlist');
     }
 
-    // Initialize wishlist state
+    window.toggleWishlist = function (id, name, price, image) {
+        const index = wishlistItems.findIndex(item => String(item.id) === String(id));
+        const adding = index === -1;
+        if (adding) wishlistItems.push({ id, name, price, image });
+        else wishlistItems.splice(index, 1);
+        localStorage.setItem('wishlist', JSON.stringify(wishlistItems));
+        syncWishlistButton(id, adding);
+        showNotification(adding ? 'Added to wishlist' : 'Removed from wishlist', adding ? 'success' : 'info');
+    };
+
     function initializeWishlist() {
-        // Set active state for wishlist buttons
-        wishlistItems.forEach(item => {
-            const wishlistBtn = document.querySelector(`.product-card[data-id="${item.id}"] .wishlist-btn`);
-            if (wishlistBtn) {
-                wishlistBtn.classList.add('active');
-            }
-        });
+        wishlistItems.forEach(item => syncWishlistButton(item.id, true));
     }
 
     // Initialize wishlist on page load
     initializeWishlist();
+    document.addEventListener('catalogready', () => { initializeWishlist(); updateCart(); });
 
     // Dark Mode Toggle
     function initDarkMode() {

@@ -28,7 +28,7 @@
   } else show();
 
   // live number of watches in the store
-  A.request('/products').then((d) => {
+  A.products().then((d) => {
     total = (d.products || []).length;
 
     paint(false);                                   // exact number straight away; it counts up when the section scrolls into view

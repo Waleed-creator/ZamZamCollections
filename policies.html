@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
   <link
     rel="preload"
     href="/assets/fonts/inter-latin-wght-normal.woff2"
@@ -40,8 +42,6 @@
       ]
     }
   </script>
-  <head>
-    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Shipping, Returns, Privacy & Terms | ZamZam Collections</title>
     <meta
@@ -297,37 +297,35 @@
       </section>
       <!--POL-END-->
     </main>
+    <script src="/assets/js/api.js"></script>
     <script src="/assets/js/footer.js"></script>
     <script src="/assets/js/header.js"></script>
     <script src="/assets/js/shell.js"></script>
     <script>
-      fetch("/api/config")
-        .then(function (r) {
-          return r.json();
-        })
+      window.TWG_API.config()
         .then(function (c) {
-          var bits = [];
-          if (c.email)
-            bits.push('<a href="mailto:' + c.email + '">' + c.email + "</a>");
-          if (c.phone)
-            bits.push(
-              '<a href="tel:+' +
-                String(c.whatsapp || "").replace(/\D/g, "") +
-                '">' +
-                c.phone +
-                "</a>",
-            );
-          if (c.whatsapp)
-            bits.push(
-              '<a href="https://wa.me/' +
-                c.whatsapp +
-                '" target="_blank" rel="noopener">WhatsApp</a>',
-            );
-          if (bits.length && document.getElementById("legalContact"))
-            document.getElementById("legalContact").innerHTML =
-              "Questions about an order? Contact us: " +
-              bits.join(" &middot; ") +
-              (c.hours ? " &middot; " + c.hours : "");
+          const contact = document.getElementById("legalContact");
+          if (!contact) return;
+          const links = [];
+          function addLink(label, href) {
+            const link = document.createElement("a");
+            link.textContent = label;
+            link.href = href;
+            links.push(link);
+            return link;
+          }
+          if (c.email) addLink(c.email, "mailto:" + c.email);
+          if (c.phone) addLink(c.phone, "tel:" + c.phone.replace(/[^+0-9]/g, ""));
+          if (c.whatsapp) {
+            const wa = addLink("WhatsApp", "https://wa.me/" + c.whatsapp);
+            wa.target = "_blank";
+            wa.rel = "noopener";
+          }
+          if (links.length) {
+            contact.replaceChildren("Questions about an order? Contact us at ");
+            links.forEach((link, index) => { if (index) contact.append(" · "); contact.append(link); });
+            if (c.hours) contact.append(" · " + c.hours);
+          }
         })
         .catch(function () {});
     </script>

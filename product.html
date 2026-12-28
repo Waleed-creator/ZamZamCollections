@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
   <link
     rel="preload"
     href="/assets/fonts/inter-latin-wght-normal.woff2"
@@ -40,8 +42,6 @@
       ]
     }
   </script>
-  <head>
-    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--SEO-->
     <meta name="theme-color" content="#14110f" />
@@ -110,7 +110,7 @@
     </header>
     <main class="pp">
       <nav class="pp-crumbs" aria-label="Breadcrumb">
-        <a href="/">Home</a> <span>/</span> <span id="crumbCat"></span>
+        <a href="/">Home</a> <span>/</span> <a id="crumbCat" href="/collections">Collections</a>
         <span>/</span> <span id="crumbName"></span>
       </nav>
       <div id="pp-root"><p class="empty-note">Loading…</p></div>
@@ -130,9 +130,9 @@
       </section>
     </main>
     <div class="toast-pp" id="toastPP"></div>
+    <script src="/assets/js/api.js"></script>
     <script src="/assets/js/footer.js"></script>
     <script src="/assets/js/header.js"></script>
-    <script src="/assets/js/api.js"></script>
     <script src="/assets/js/review-media.js"></script>
     <script src="/assets/js/product.js"></script>
   </body>

@@ -22,17 +22,20 @@
   try { const u = JSON.parse(localStorage.getItem('userData') || 'null') || {}; $('#rqName').value = u.name || ''; $('#rqEmail').value = u.email || ''; $('#rqPhone').value = u.phone || ''; $('#rqCity').value = u.city || ''; $('#rqCountry').value = u.country || ''; } catch { /* optional */ }
 
   // products picked before coming here: ?cart=1 (from checkout) or ?product=ID&qty=2&color=Black (from a product page)
-  const qs = new URLSearchParams(location.search), wa = A.config().catch(() => ({}));
+  const qs = new URLSearchParams(location.search);
   if (qs.get('cart')) window.TWG_SHOP.cart().slice(0, 50).forEach((i) => line(i.name, i.quantity, i.color || ''));
   if (!box.children.length) line((qs.get('item') || '').slice(0, 100), '', '');
-  A.request('/categories').then(({ categories }) => categories.map((c) => c.name)).catch(() => []).then(async (cats) => {
-    const products = (await A.request('/products').catch(() => ({ products: [] }))).products;
-    $('#rqProducts').innerHTML = [...new Set([...cats, ...products.map((p) => p.name)])].map((n) => `<option value="${E(n)}">`).join('');
+  Promise.all([A.categories().catch(() => ({ categories: [] })), A.products().catch(() => ({ products: [] }))]).then(([{ categories }, { products }]) => {
+    if (!box.isConnected) return;
+    $('#rqProducts').innerHTML = [...new Set([...categories, ...products].map((item) => item.name))].map((n) => `<option value="${E(n)}">`).join('');
     const p = products.find((x) => String(x.id) === qs.get('product')), first = box.querySelector('.rq-n');
     if (p && !first.value) { first.value = p.name; box.querySelector('.rq-q').value = qs.get('qty') || 1; box.querySelector('.rq-d').value = qs.get('color') || ''; }
   });
-  const cfg = await wa;
-  if (cfg.quote) { $('#rqTitle').textContent = cfg.quote.title; $('#rqIntro').textContent = cfg.quote.intro; }
+  let cfg = {};
+  A.config().then((data) => {
+    cfg = data;
+    if (cfg.quote && $('#rqTitle')) { $('#rqTitle').textContent = cfg.quote.title; $('#rqIntro').textContent = cfg.quote.intro; }
+  }).catch(() => {});
 
   $('#rqForm').onsubmit = async (e) => {
     e.preventDefault();

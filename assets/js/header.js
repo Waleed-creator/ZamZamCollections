@@ -57,7 +57,7 @@
     if (e.key === 'Tab' && !e.shiftKey && document.activeElement === last) { e.preventDefault(); close.focus(); }
   });
   matchMedia('(min-width: 48em) and (min-height: 30em)').addEventListener('change', () => setMenu(false));
-  fetch('/api/categories').then((r) => r.json()).then(({ categories }) => {
+  window.TWG_API.categories().then(({ categories }) => {
     fillMenu(categories);
     const groups = new Map();
     categories.forEach((c) => { const g = c.group || (c.asCheck ? 'Featured' : 'Shop by category'); groups.set(g, (groups.get(g) || []).concat(c)); });
