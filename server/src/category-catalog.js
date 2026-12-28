@@ -40,4 +40,24 @@ async function addCollectionDetails(db) {
   });
 }
 
-module.exports = { addCollectionDetails, includesProduct, sortCategories };
+async function addCollectionPhotography(db) {
+  const designs = require('../data/collection-designs.json');
+  await db.transaction(async (t) => {
+    const migration = 'collection-photography-v1';
+    if (await t.get('migrations', migration)) return;
+    const categories = await Promise.all(Object.keys(designs).map((id) => t.get('categories', id)));
+    for (const c of categories) {
+      if (!c) continue;
+      const folder = 'img/collections/' + c.id;
+      const patch = {};
+      if (c.banner === undefined && c.image === 'img/categories/' + c.id + '.webp') patch.banner = folder + '/banner.webp';
+      if (c.references === undefined) {
+        patch.references = designs[c.id].map(([name, description], i) => ({ name, description, image: folder + '/style-' + (i + 1) + '.webp' }));
+      }
+      if (Object.keys(patch).length) t.update('categories', c.id, patch);
+    }
+    t.add('migrations', { appliedAt: new Date().toISOString() }, migration);
+  });
+}
+
+module.exports = { addCollectionDetails, addCollectionPhotography, includesProduct, sortCategories };

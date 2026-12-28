@@ -1,0 +1,57 @@
+{
+  "men-jackets": [
+    ["Tobacco Café Jacket", "A stand collar and a clean central zip."],
+    ["Black Leather Overshirt", "A shirt collar with a button-through front."],
+    ["Chocolate Bomber", "A relaxed silhouette with ribbed trims."]
+  ],
+  "women-jackets": [
+    ["Cognac Lapel Jacket", "Tailored lines and a classic notch lapel."],
+    ["Black Asymmetric Biker", "An angled zip and a shaped waist."],
+    ["Espresso Cropped Bomber", "A relaxed cut with ribbed cuffs."]
+  ],
+  "motorcycle-jackets": [
+    ["Quilted Moto Jacket", "Black leather with stitched shoulder panels."],
+    ["Oxblood Racing Jacket", "A streamlined profile in a deep red tone."],
+    ["Tan Road Jacket", "A warm tan finish with panelled sleeves."]
+  ],
+  "coats": [
+    ["Espresso Trench", "A belted waist and a double-breasted front."],
+    ["Cognac City Coat", "A straight cut with a single row of buttons."],
+    ["Black Wrap Coat", "Wide lapels and a softly tied waist."]
+  ],
+  "vests": [
+    ["Tobacco Waistcoat", "A tailored V-neck with a button front."],
+    ["Black Zip Vest", "A clean silhouette with a central zip."],
+    ["Cognac Utility Vest", "Patch pockets and a warm cognac finish."]
+  ],
+  "bags": [
+    ["Honey Leather Tote", "Long handles and an open, structured shape."],
+    ["Espresso Crescent Bag", "A curved profile with a short shoulder strap."],
+    ["Oxblood Satchel", "A top handle and a structured flap."]
+  ],
+  "laptop-bags": [
+    ["Chestnut Briefcase", "Twin handles with a structured body."],
+    ["Black Laptop Folio", "A slim profile with a zipped opening."],
+    ["Espresso Messenger", "A broad flap and a long shoulder strap."]
+  ],
+  "wallets": [
+    ["Tobacco Bifold", "A folding silhouette with interior card slots."],
+    ["Black Cardholder", "A flat profile with stepped card pockets."],
+    ["Oxblood Zip Wallet", "A compact shape with a zip-around edge."]
+  ],
+  "belts": [
+    ["Cognac Buckle Belt", "A smooth strap with a brass-tone buckle."],
+    ["Black Dress Belt", "A clean black strap and silver-tone hardware."],
+    ["Chocolate Braided Belt", "Interwoven leather with visible texture."]
+  ],
+  "accessories": [
+    ["Espresso Driving Gloves", "Shaped fingers and stitched detailing."],
+    ["Tobacco Key Fob", "A folded leather tab with a brass-tone ring."],
+    ["Oxblood Travel Pouch", "A compact zipped shape in deep burgundy."]
+  ],
+  "shoes": [
+    ["Cognac Oxfords", "Polished uppers with classic lace-up detailing."],
+    ["Black Penny Loafers", "A low slip-on with a leather saddle strap."],
+    ["Chocolate Derbies", "An open-laced shape with a rounded toe."]
+  ]
+}

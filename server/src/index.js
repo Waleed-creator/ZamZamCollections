@@ -154,7 +154,7 @@ app.get(['/collections', '/collections/:id'], safe(async (req, res) => {
     title: category ? category.title || category.name : 'Our Collections',
     description: category?.description || 'Explore leather garments, leather goods and custom manufacturing from ZamZam Collections.',
     canonical: siteUrl() + (category ? collections.href(category) : '/collections'),
-    body: category ? collections.detail(category, products) : collections.directory(cats, products, await collectionLayout()),
+    body: category ? collections.detail(category, products, (await getSettings()).store) : collections.directory(cats, products, await collectionLayout()),
   }));
 }));
 app.get('/manufacturing', page('manufacturing.html'));

@@ -872,3 +872,10 @@ textarea{resize:none !important;min-height:110px;max-width:100%;line-height:1.5;
 .topbar>div:first-child{min-width:0}
 .topbar>div:first-child{align-items:flex-start !important}
 .menu-btn{margin-top:.2rem}
+.category-art { margin-block: 1rem; border-block: 1px solid var(--line); padding-block: .85rem; }
+.category-art summary { font-weight: 600; cursor: pointer; }
+.category-art[open] summary { margin-bottom: 1rem; }
+.category-art h3 { margin-bottom: .25rem; font-size: 1rem; }
+.reference-row { min-width: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .4rem; margin-block: .8rem; }
+.reference-row legend { padding-inline: .3rem; font-size: .85rem; }
+.category-art > button { margin-top: .5rem; }

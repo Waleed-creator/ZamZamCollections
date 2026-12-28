@@ -381,12 +381,22 @@ r.get('/categories', optionalAuth, wrap(async (req, res) => {
     if (!admin && p.active === false) continue;
     for (const id of new Set([p.category, ...(p.collections || [])])) counts.set(id, (counts.get(id) || 0) + 1);
   }
-  res.json({ categories: list.map((c) => ({ ...c, ...catFlags(c), productCount: counts.get(c.id) || 0 })) });
+  res.json({ categories: list.map(({ banner, references, ...c }) => ({
+    ...c, ...catFlags(c), productCount: counts.get(c.id) || 0, ...(admin ? { banner, references } : {})
+  })) });
 }));
 function categoryImage(value) {
   const image = str(value, 500);
   if (image && !/^(?:\/?(?:img|media|uploads)\/[\w./%-]+|https?:\/\/[^\s<>"']+)$/i.test(image)) throw bad('Choose an uploaded image or enter an image URL');
   return image;
+}
+function designReferences(rows) {
+  if (!Array.isArray(rows)) throw bad('Enter a list of design references');
+  return rows.map((row) => {
+    const name = str(row?.name, 100), image = categoryImage(row?.image);
+    if (!name || !image) throw bad('Each design reference needs a name and a photo');
+    return { name, image, description: str(row.description, 180) };
+  });
 }
 r.post('/categories', requireAdmin, wrap(async (req, res) => {
   const name = str(req.body.name, 40);
@@ -395,7 +405,7 @@ r.post('/categories', requireAdmin, wrap(async (req, res) => {
   let id = slugify(name) || 'category', n = 2;
   while (await categories.get(id)) id = `${slugify(name) || 'category'}-${n++}`;
   const all = await categories.all();
-  res.status(201).json({ category: await categories.add({ name, description: str(req.body.description, 180), image: categoryImage(req.body.image), title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
+  res.status(201).json({ category: await categories.add({ name, description: str(req.body.description, 180), image: categoryImage(req.body.image), banner: categoryImage(req.body.banner), references: designReferences(req.body.references ?? []), title: str(req.body.title, 60) || name, group: str(req.body.group, 40), order: Math.max(0, ...all.map((c) => c.order ?? 0)) + 1, active: true, asMain: req.body.asMain !== false, asCheck: req.body.asCheck === true }, id) });
 }));
 r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   const c = await categories.get(req.params.id);
@@ -405,6 +415,8 @@ r.put('/categories/:id', requireAdmin, wrap(async (req, res) => {
   if (req.body.title !== undefined) patch.title = str(req.body.title, 60) || patch.name || c.name;
   if (req.body.description !== undefined) patch.description = str(req.body.description, 180);
   if (req.body.image !== undefined) patch.image = categoryImage(req.body.image);
+  if (req.body.banner !== undefined) patch.banner = categoryImage(req.body.banner);
+  if (req.body.references !== undefined) patch.references = designReferences(req.body.references);
   if (req.body.group !== undefined) patch.group = str(req.body.group, 40);
   if (req.body.order !== undefined) patch.order = Number(req.body.order) || 0;
   if (req.body.active !== undefined) patch.active = req.body.active === true;

@@ -311,3 +311,40 @@ test('the storefront layout follows Admin and new categories stay with their gro
     }
   }
 });
+
+test('category banners and enquiry references are editable and actual stock takes priority', async () => {
+  const base = new URL(API).origin;
+  const page = async (id) => (await fetch(base + '/collections/' + id)).text();
+  const { categories } = await asAdmin('GET', '/categories');
+  for (const cat of categories.filter((c) => c.banner?.startsWith('img/collections/'))) {
+    assert.equal(cat.references.length, 3);
+    for (const src of [cat.banner, ...cat.references.map((ref) => ref.image)]) {
+      const res = await fetch(base + '/' + src);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('content-type'), 'image/webp');
+      await res.arrayBuffer();
+    }
+  }
+  const name = 'Sample document case';
+  const reference = { name, description: 'Two handles', image: '/img/categories/bags.webp' };
+  const { category } = await asAdmin('POST', '/categories', { name: 'Travel cases', group: 'Leather Goods', references: [reference], banner: reference.image });
+  let html = await page(category.id);
+  assert.match(html, /1 design reference/);
+  assert.ok(html.includes('/request-quote?item=Sample%20document%20case'));
+  assert.doesNotMatch(html, /class="style-stock"/);
+  const productId = await watch({ name: 'Live case', category: category.id, stock: 2 });
+  html = await page(category.id);
+  assert.match(html, /1 style</);
+  assert.match(html, /class="style-stock">In stock/);
+  assert.ok(html.includes('href="/product/' + productId + '"'));
+  assert.ok(!html.includes(name));
+  await asAdmin('PUT', '/products/' + productId, { stock: 0 });
+  assert.match(await page(category.id), /class="style-stock">Sold out/);
+  await asAdmin('PUT', '/products/' + productId, { active: false });
+  assert.ok((await page(category.id)).includes(name));
+  assert.equal((await asAdmin('PUT', '/categories/' + category.id, { references: [{ name }] })).status, 400);
+  await asAdmin('PUT', '/categories/' + category.id, { banner: '', references: [] });
+  html = await page(category.id);
+  assert.match(html, /Style enquiries/);
+  assert.ok(!html.includes(name));
+});
